@@ -21,7 +21,7 @@ export const calcDailyProduction = (settings, planets) => {
     if (!Array.isArray(planets) || planets.length === 0) return 0;
     const { calcLFResearchBonus, calcPlanetMetalProduction } = useOgameFormulas();
     // Bonus globale: somma di tutti i pianeti, applicato ugualmente a ciascuno
-    const lfResearchPct = calcLFResearchBonus(planets);
+    const lfResearchPct = calcLFResearchBonus(planets, settings);
     let hourly = 0;
     planets.forEach(p => {
         hourly += calcPlanetMetalProduction(p, settings, lfResearchPct).total;
@@ -82,6 +82,8 @@ export const applyExportToProduction = (production, raw) => {
     if (raw.allianceClass) s.allyClass = raw.allianceClass === 'trader' ? 'trader' : 'none';
     if (raw.settings?.plasma != null) s.plasma = Number(raw.settings.plasma);
     if (raw.universeSpeed != null) s.ecoSpeed = Number(raw.universeSpeed);
+    // Dati dal gioco: il bonus LF torna a essere calcolato dalle ricerche
+    delete s.lfBonusManual;
     if (raw.lfBonuses?.metal) s.lfBonus = parseFloat(String(raw.lfBonuses.metal).replace(',', '.')) || 0;
 
     // Ufficiali → geologo + staff completo. Vecchio formato IT (≤3.2.x) e CSS-class (≥3.3.0)

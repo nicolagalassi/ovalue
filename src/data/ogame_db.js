@@ -491,6 +491,26 @@ export const DM_EVENT_BONUSES = [0, 30, 40, 50, 60, 100, 110, 130];
 // Unica fonte per Production Core, modifica massiva, Planner e Planner apertura.
 export const METAL_BOOSTER_PCTS = [10, 20, 30, 40];
 export const RES_AMP_PCTS = [15, 20, 25, 30, 40];
+
+// Ricerche LF con bonus produzione metallo o Collezionista, ordinate per tier
+// (T1→T18). Usate dalla card pianeta e dalla modifica massiva di Production Core.
+export const LF_PRODUCTION_RESEARCH = ['humans', 'rocktal', 'mecha', 'kaelesh'].flatMap(lf =>
+    Object.entries(OGAME_DB[`lf_${lf}_res`]?.items || {})
+        .filter(([, item]) => item.bonus && ((item.bonus[0] || 0) > 0 || (item.bonus[6] || 0) > 0))
+        .map(([id, item]) => ({ id, name: item.name || id, bonus: item.bonus, species: lf, tier: parseInt(id) % 100 }))
+).sort((a, b) => a.tier - b.tier);
+
+// Edifici LF che amplificano tutte le ricerche del pianeta (formula additiva OGame,
+// quota per livello). Contano solo quelli della specie attiva del pianeta.
+export const LF_RESEARCH_BOOST_BUILDINGS = {
+    humans:  { '1011': 0.005 },                  // Metropoli
+    rocktal: {},
+    mecha:   { '3007': 0.003, '3011': 0.004 },   // Trasformatore ad alta potenza, Produzione di massa di chip
+    kaelesh: { '4007': 0.0025 }                  // Laboratorio di clonazione
+};
+export const LF_BOOST_BUILDING_LIST = Object.entries(LF_RESEARCH_BOOST_BUILDINGS).flatMap(([lf, rates]) =>
+    Object.keys(rates).map(id => ({ id, name: OGAME_DB[`lf_${lf}`]?.items?.[id]?.name || id, species: lf }))
+);
 // Sconti dello shop sui pacchetti risorse (stessi valori in Pack Exchange e Production Planner)
 export const SHOP_PACK_DISCOUNTS = [0, 20, 30];
 export const DM_PAYMENT_BONUS_PER_EUR = 1000;

@@ -566,11 +566,10 @@ const planets = computed(() => activeProfile.value?.production?.planets || []);
 
 const lfResearchPct = computed(() => {
     if (!currentSimState.value) return { metal: 0, crystal: 0, deuterium: 0, collectorBonus: 0 };
-    return calcLFResearchBonus(currentSimState.value.planets);
+    return calcLFResearchBonus(currentSimState.value.planets, currentSimState.value.settings);
 });
-const hasLfResearchData = computed(() =>
-    planets.value.some(p => Object.values(p.lfResearch || {}).some(v => v > 0))
-);
+// Bonus LF dalle ricerche (AUTO) o dal totale manuale del profilo
+const hasLfResearchData = computed(() => lfResearchPct.value.fromResearch === true);
 
 // Doppio conteggio: il campo manuale "Potenziamento Collezionista" di Production
 // Core e le ricerche con bonus[6] si sommano nello stesso collFactor. Se l'utente

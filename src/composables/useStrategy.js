@@ -19,7 +19,7 @@
 import { OGAME_DB } from '../data/ogame_db';
 import { useOgameFormulas } from './useOgameFormulas';
 
-const { calcPlanetMetalProduction, getBuildCostLF, calcLFResearchBonus, calcPlanetLFContribution, hasLFResearchData } = useOgameFormulas();
+const { calcPlanetMetalProduction, getBuildCostLF, calcLFResearchBonus, calcPlanetLFContribution, lfFromResearch } = useOgameFormulas();
 
 // ───── Helpers di base ─────────────────────────────────────────────────────
 
@@ -87,7 +87,7 @@ const toMSU = (cost, pack) => {
 // calcLFResearchBonus) per evitare di ricalcolarlo per ogni candidato nel loop.
 const simulateDailyProduction = (state, precomp = null) => {
     const { settings, planets, lfChoice } = state;
-    const lfResearchPct = precomp?.lfBonus ?? calcLFResearchBonus(planets);
+    const lfResearchPct = precomp?.lfBonus ?? calcLFResearchBonus(planets, settings);
     let hourly = 0;
     planets.forEach((p, idx) => {
         hourly += calcPlanetMetalProduction(p, settings, lfResearchPct, {
@@ -324,7 +324,7 @@ export const runPlanner = (initialState, options = {}) => {
     const lfContribs = state.planets.map(p => calcPlanetLFContribution(p));
     // Sorgente del bonus LF fissata sullo stato iniziale: se l'account parte dal
     // totale manuale, le ricerche simulate non devono "spegnerlo" a metà piano.
-    const lfFromResearch = hasLFResearchData(state.planets);
+    const lfFromResearchStart = lfFromResearch(state.planets, state.settings);
     const sumLfPct = () => {
         const t = { metal: 0, crystal: 0, deuterium: 0, collectorBonus: 0 };
         lfContribs.forEach(c => {
@@ -334,7 +334,7 @@ export const runPlanner = (initialState, options = {}) => {
         return {
             metal: t.metal * 100, crystal: t.crystal * 100,
             deuterium: t.deuterium * 100, collectorBonus: t.collectorBonus * 100,
-            fromResearch: lfFromResearch
+            fromResearch: lfFromResearchStart
         };
     };
     let lfPct = sumLfPct();

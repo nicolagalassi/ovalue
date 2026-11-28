@@ -6,7 +6,7 @@ import { useOgameFormulas, formatPct } from '../composables/useOgameFormulas';
 import { useProfiles } from '../composables/useProfiles';
 import { useToast } from '../composables/useToast';
 import { useOverlay } from '../composables/useOverlay';
-import { OGAME_DB, METAL_BOOSTER_PCTS, RES_AMP_PCTS } from '../data/ogame_db';
+import { METAL_BOOSTER_PCTS, RES_AMP_PCTS, LF_PRODUCTION_RESEARCH, LF_BOOST_BUILDING_LIST } from '../data/ogame_db';
 import PlanetCard from '../components/PlanetCard.vue';
 import NumStepper from '../components/NumStepper.vue';
 
@@ -21,9 +21,11 @@ const bulkOpen = ref(false);
 // Valori letti dal gioco all'ultimo import: se l'utente li ha cambiati a mano,
 // "Ripristina dal gioco" li rimette. Assenti nei profili sincronizzati prima di questa versione.
 const gameSettings = computed(() => activeProfile.value?.production?.gameSettings || null);
-const settingsModified = computed(() => !!gameSettings.value &&
-    Object.entries(gameSettings.value).some(([k, v]) => settings[k] !== v));
-const restoreGameSettings = () => { if (gameSettings.value) Object.assign(settings, gameSettings.value); };
+const settingsModified = computed(() => !!gameSettings.value && (settings.lfBonusManual ||
+    Object.entries(gameSettings.value).some(([k, v]) => settings[k] !== v)));
+const restoreGameSettings = () => {
+    if (gameSettings.value) Object.assign(settings, gameSettings.value, { lfBonusManual: false });
+};
 
 const settings = reactive({
     ecoSpeed: 8,
@@ -33,18 +35,42 @@ const settings = reactive({
     plasma: 0,
     geologist: false,
     staff: false,
-    lfBonus: 0
+    lfBonus: 0,
+    lfBonusManual: false
 });
 
 const planets = ref([]);
 const bulkTarget = ref('metal');
 const bulkValue = ref('');
+// Ricerche LF ed edifici amplificatori su cui agisce la modifica massiva (di default tutti)
+const bulkLfIds = ref(LF_PRODUCTION_RESEARCH.map(r => r.id));
+const bulkBldIds = ref(LF_BOOST_BUILDING_LIST.map(b => b.id));
+const bulkPick = computed(() => {
+    const tgt = bulkTarget.value;
+    if (tgt === 'lf_research_active' || tgt === 'lf_research_level')
+        return { items: LF_PRODUCTION_RESEARCH, sel: bulkLfIds, label: 'bulk_lf_pick', all: 'bulk_lf_pick_all', none: 'bulk_lf_pick_none' };
+    if (tgt === 'lf_buildings_level')
+        return { items: LF_BOOST_BUILDING_LIST, sel: bulkBldIds, label: 'bulk_bld_pick', all: 'bulk_bld_pick_all', none: 'bulk_bld_pick_none' };
+    return null;
+});
+const toggleBulkPick = (id) => {
+    const sel = bulkPick.value.sel.value;
+    const i = sel.indexOf(id);
+    if (i >= 0) sel.splice(i, 1); else sel.push(id);
+};
+const setAllBulkPick = (on) => { bulkPick.value.sel.value = on ? bulkPick.value.items.map(x => x.id) : []; };
+const BULK_LF_DOT = { humans: 'bg-green-400', rocktal: 'bg-orange-400', mecha: 'bg-blue-400', kaelesh: 'bg-violet-400' };
+// Attiva/disattiva parte da "Attiva": prima il select restava vuoto e valeva comunque "attiva"
+watch(bulkTarget, (tgt) => { if (tgt === 'lf_research_active') bulkValue.value = '1'; });
 const showAllLfResearch = ref(false);
+// "Modifica pianeta" apre/chiude tutte le card insieme
+const editAllPlanets = ref(false);
 
 // Sync with active profile
 watch(activeProfile, (newP) => {
     if (newP && newP.production) {
-        Object.assign(settings, JSON.parse(JSON.stringify(newP.production.settings)));
+        // lfBonusManual manca nei profili che non l'hanno mai usato: va azzerato
+        Object.assign(settings, { lfBonusManual: false }, JSON.parse(JSON.stringify(newP.production.settings)));
         planets.value = JSON.parse(JSON.stringify(newP.production.planets)).map(p => ({
             ...p,
             id: p.id || crypto.randomUUID()
@@ -101,7 +127,7 @@ const doBulkApply = () => { applyBulk(); bulkConfirmOpen.value = false; };
 
 const applyBulk = () => {
     const target = bulkTarget.value;
-    const ids = lfRelevantResearchIds.value;
+    const ids = bulkLfIds.value;
 
     if (target === 'lf_research_active') {
         const active = bulkValue.value !== '0' && bulkValue.value !== 0;
@@ -119,11 +145,21 @@ const applyBulk = () => {
         planets.value.forEach(p => {
             if (!p.lfResearch) p.lfResearch = {};
             if (!p.lfActive)   p.lfActive   = {};
-            ids.forEach(id => {
-                p.lfResearch[id] = lvl;
-                // Attiva automaticamente se il livello è > 0, disattiva se 0
-                if (lvl > 0) p.lfActive[id] = true;
-                else delete p.lfActive[id];
+            // Solo il livello: le ricerche spente restano spente
+            ids.forEach(id => { p.lfResearch[id] = lvl; });
+        });
+        return;
+    }
+
+    if (target === 'lf_buildings_level') {
+        const lvl = parseInt(bulkValue.value);
+        if (isNaN(lvl) || lvl < 0) return;
+        const chosen = LF_BOOST_BUILDING_LIST.filter(b => bulkBldIds.value.includes(b.id));
+        planets.value.forEach(p => {
+            // Solo gli edifici della specie del pianeta: gli altri non amplificano nulla
+            chosen.filter(b => b.species === (p.lifeform || 'humans')).forEach(b => {
+                if (!p.lfBuildings) p.lfBuildings = {};
+                p.lfBuildings[b.id] = lvl;
             });
         });
         return;
@@ -141,27 +177,25 @@ const applyBulk = () => {
     });
 };
 
-// ID ricerche LF rilevanti per metallo o bonus collezionista (usate nelle operazioni bulk)
-const lfRelevantResearchIds = computed(() => {
-    const ids = [];
-    for (const lf of ['humans', 'rocktal', 'mecha', 'kaelesh']) {
-        const cat = OGAME_DB[`lf_${lf}_res`];
-        if (!cat) continue;
-        for (const [id, item] of Object.entries(cat.items || {})) {
-            const b = item.bonus;
-            if (b && ((b[0] || 0) > 0 || (b[6] || 0) > 0)) ids.push(id);
-        }
-    }
-    return ids;
-});
-
 // Bonus LF globale (somma di tutti i pianeti, applicato ugualmente a ciascuno)
-const lfResearchPct = computed(() => calcLFResearchBonus(planets.value));
+const lfResearchPct = computed(() => calcLFResearchBonus(planets.value, settings));
 
 // True se almeno un pianeta ha dati di ricerca LF importati (anche non ancora attivati)
 const hasLfResearchData = computed(() =>
     planets.value.some(p => Object.values(p.lfResearch || {}).some(v => v > 0))
 );
+// Bonus LF calcolato dalle ricerche (AUTO) oppure totale scritto a mano
+const lfAuto = computed(() => lfResearchPct.value.fromResearch === true);
+// Il totale manuale si sceglie solo sui profili non sincronizzati: su quelli
+// sincronizzati il prossimo import lo riporterebbe comunque ad AUTO.
+const canManualLf = computed(() => hasLfResearchData.value &&
+    (!activeProfile.value?.autoSync || settings.lfBonusManual));
+const setLfManual = (on) => {
+    if (on === !!settings.lfBonusManual) return;
+    // Si parte dal valore AUTO, così la produzione non salta al cambio
+    if (on) settings.lfBonus = Math.round(lfResearchPct.value.metal * 100) / 100;
+    settings.lfBonusManual = on;
+};
 
 const totals = computed(() => {
     const lfrPct = lfResearchPct.value;
@@ -209,7 +243,7 @@ const collBreakdown = computed(() => {
             <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">{{ t('lbl_player_class') }}</dt>
                 <dd class="font-semibold text-slate-100">{{ settings.playerClass === 'collector' ? t('opt_collector') : t('opt_general') }}<span v-if="settings.playerClass === 'collector' && lfResearchPct.collectorBonus > 0" class="text-violet-300 font-medium"> +{{ formatPct(lfResearchPct.collectorBonus, 2) }}%</span></dd></div>
             <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">{{ t('lbl_plasma_short') }}</dt><dd class="font-semibold text-slate-100 tabular-nums">{{ settings.plasma }}</dd></div>
-            <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">LF</dt><dd class="font-semibold text-emerald-300 tabular-nums">+{{ formatPct(hasLfResearchData ? lfResearchPct.metal : settings.lfBonus, 2) }}%</dd></div>
+            <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">LF</dt><dd class="font-semibold text-emerald-300 tabular-nums">+{{ formatPct(lfAuto ? lfResearchPct.metal : settings.lfBonus, 2) }}%</dd></div>
             <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">{{ t('lbl_geo_short') }}</dt><dd class="font-semibold" :class="settings.geologist ? 'text-emerald-300' : 'text-slate-500'">{{ settings.geologist ? '✓' : '–' }}</dd></div>
             <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">{{ t('lbl_staff_short') }}</dt><dd class="font-semibold" :class="settings.staff ? 'text-emerald-300' : 'text-slate-500'">{{ settings.staff ? '✓' : '–' }}</dd></div>
             <div class="flex items-baseline gap-1.5"><dt class="text-slate-400">{{ t('lbl_ally_short') }}</dt><dd class="font-semibold text-slate-100">{{ settings.allyClass === 'trader' ? t('opt_trader') : t('opt_none') }}</dd></div>
@@ -249,13 +283,20 @@ const collBreakdown = computed(() => {
                 <label for="mc-plasma" class="ov-label mb-1.5">{{ t('lbl_plasma') }}</label>
                 <NumStepper id="mc-plasma" v-model="settings.plasma" class="w-28" input-class="h-10" />
             </div>
-            <div class="w-44">
+            <div :class="canManualLf ? 'w-56' : 'w-44'">
                 <label for="mc-lf-bonus" class="ov-label mb-1.5 whitespace-nowrap">
                     {{ t('lbl_lf_bonus') }} %
-                    <span v-if="hasLfResearchData" class="ov-tag ov-tag-ok ml-1">{{ t('lbl_auto') }}</span>
+                    <!-- Profili non sincronizzati: si può scegliere tra calcolo AUTO e totale a mano -->
+                    <span v-if="canManualLf" class="ml-1 inline-flex gap-0.5 align-middle" role="group" :aria-label="t('lf_bonus_manual_hint')">
+                        <button type="button" @click="setLfManual(false)" :aria-pressed="lfAuto"
+                                class="ov-tag transition-colors" :class="lfAuto ? 'ov-tag-ok' : 'ov-tag-mute hover:text-slate-200'">{{ t('lbl_auto') }}</button>
+                        <button type="button" @click="setLfManual(true)" :aria-pressed="!lfAuto" :title="t('lf_bonus_manual_hint')"
+                                class="ov-tag transition-colors" :class="!lfAuto ? 'ov-tag-warn' : 'ov-tag-mute hover:text-slate-200'">{{ t('lbl_manual') }}</button>
+                    </span>
+                    <span v-else-if="lfAuto" class="ov-tag ov-tag-ok ml-1">{{ t('lbl_auto') }}</span>
                 </label>
                 <!-- Computed: mostra il totale calcolato dalle ricerche reali -->
-                <div v-if="hasLfResearchData"
+                <div v-if="lfAuto"
                     class="input-glass w-full h-10 px-3 flex items-center justify-center tabular-nums text-emerald-300 !border-dashed cursor-default select-none"
                     :title="t('lbl_lf_bonus_computed')">
                     +{{ formatPct(lfResearchPct.metal, 2) }}
@@ -340,6 +381,7 @@ const collBreakdown = computed(() => {
             <option value="overload">{{ t('lbl_overload') }}</option>
             <option value="lf_research_active">{{ t('bulk_lf_active') }}</option>
             <option value="lf_research_level">{{ t('bulk_lf_level') }}</option>
+            <option value="lf_buildings_level">{{ t('bulk_lf_buildings_level') }}</option>
         </select>
 
         <!-- Selezione valore in base al target -->
@@ -363,9 +405,31 @@ const collBreakdown = computed(() => {
         <input v-else type="number" v-model="bulkValue" @focus="$event.target.select()"
                :placeholder="t('bulk_placeholder')" class="input-glass px-3 py-1.5 text-sm tabular-nums w-36 flex-shrink-0">
 
-        <button @click="requestBulk" class="ov-btn ov-btn-tint flex-shrink-0">
+        <button @click="requestBulk" :disabled="bulkPick && !bulkPick.sel.value.length" class="ov-btn ov-btn-tint flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
             {{ t('btn_bulk_apply') }}
         </button>
+
+        <!-- Ricerche LF / edifici amplificatori a cui applicare la modifica -->
+        <div v-if="bulkPick" class="w-full border-t border-ogame-line pt-3">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="ov-label">{{ t(bulkPick.label) }} · {{ bulkPick.sel.value.length }}/{{ bulkPick.items.length }}</span>
+                <button type="button" @click="setAllBulkPick(true)" class="ov-btn ov-btn-ghost ov-btn-sm ml-auto">{{ t(bulkPick.all) }}</button>
+                <button type="button" @click="setAllBulkPick(false)" class="ov-btn ov-btn-ghost ov-btn-sm">{{ t(bulkPick.none) }}</button>
+            </div>
+            <p v-if="bulkTarget === 'lf_buildings_level'" class="text-[11px] text-slate-400 mb-2">{{ t('bulk_bld_hint') }}</p>
+            <div class="flex flex-wrap gap-1.5">
+                <button v-for="r in bulkPick.items" :key="r.id" type="button" @click="toggleBulkPick(r.id)"
+                        :aria-pressed="bulkPick.sel.value.includes(r.id)" :title="r.name"
+                        class="flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] transition-colors max-w-[16rem]"
+                        :class="bulkPick.sel.value.includes(r.id)
+                            ? 'border-sky-400/40 bg-sky-400/10 text-slate-100'
+                            : 'border-slate-700/60 text-slate-500 hover:text-slate-300 hover:border-slate-500'">
+                    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" :class="BULK_LF_DOT[r.species]"></span>
+                    <span v-if="r.tier" class="font-mono font-bold">T{{ r.tier }}</span>
+                    <span class="truncate">{{ r.name }}</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
@@ -377,6 +441,8 @@ const collBreakdown = computed(() => {
             :global="settings"
             :lf-research-pct="lfResearchPct"
             :show-lf-research="showAllLfResearch"
+            :edit-open="editAllPlanets"
+            @toggle-edit="editAllPlanets = !editAllPlanets"
             @toggle-lf-research="showAllLfResearch = !showAllLfResearch"
             @clone="clonePlanet(index)"
             @remove="removePlanet(index)"

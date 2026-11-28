@@ -104,7 +104,7 @@ const planets = computed(() => activeProfile.value?.production?.planets || []);
 const prodSettings = computed(() => activeProfile.value?.production?.settings || {});
 
 const production = computed(() => {
-    const lfr = calcLFResearchBonus(planets.value);
+    const lfr = calcLFResearchBonus(planets.value, prodSettings.value);
     let hourlyNoItems = 0, hourlyCurrent = 0;
     const rows = planets.value.map((p, i) => {
         const bare = calcPlanetMetalProduction({ ...p, item: 0, itemCustom: 0 }, prodSettings.value, lfr);

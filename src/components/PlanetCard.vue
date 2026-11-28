@@ -1,8 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useOgameFormulas } from '../composables/useOgameFormulas';
-import { OGAME_DB, METAL_BOOSTER_PCTS, RES_AMP_PCTS } from '../data/ogame_db';
+import { METAL_BOOSTER_PCTS, RES_AMP_PCTS, LF_PRODUCTION_RESEARCH, LF_BOOST_BUILDING_LIST } from '../data/ogame_db';
 import NumStepper from './NumStepper.vue';
 
 const props = defineProps({
@@ -10,28 +10,17 @@ const props = defineProps({
     index: Number,
     global: Object,
     lfResearchPct: { type: Object, default: () => ({ metal: 0, collectorBonus: 0 }) },
-    showLfResearch: { type: Boolean, default: false }
+    showLfResearch: { type: Boolean, default: false },
+    // Aperto/chiuso per tutte le card insieme (stato in Production Core)
+    editOpen: { type: Boolean, default: false }
 });
 
-const emit = defineEmits(['clone', 'remove', 'toggle-lf-research']);
+const emit = defineEmits(['clone', 'remove', 'toggle-lf-research', 'toggle-edit']);
 const { t } = useLanguage();
 const { formatNum, calcPlanetMetalProduction, calcPlanetResearchMult } = useOgameFormulas();
 
-// Ricerche LF ordinate per tier (T1→T18), solo quelle con bonus metallo o collector.
-// Il colore identifica la specie; nessun raggruppamento per specie.
-const lfResearchByTier = computed(() => {
-    const flat = [];
-    for (const lf of ['humans', 'rocktal', 'mecha', 'kaelesh']) {
-        const cat = OGAME_DB[`lf_${lf}_res`];
-        if (!cat) continue;
-        for (const [id, item] of Object.entries(cat.items || {})) {
-            const b = item.bonus;
-            if (b && ((b[0] || 0) > 0 || (b[6] || 0) > 0))
-                flat.push({ id, name: item.name || id, bonus: b, species: lf, tier: parseInt(id) % 100 });
-        }
-    }
-    return flat.sort((a, b) => a.tier - b.tier);
-});
+// Ricerche LF ordinate per tier (T1→T18); il colore identifica la specie.
+const lfResearchByTier = LF_PRODUCTION_RESEARCH;
 
 // Contatore ricerche configurate (per il badge nell'header)
 const lfResearchCount = computed(() =>
@@ -57,23 +46,9 @@ const SPECIES_COLORS = {
 };
 
 // Edifici amplificatori ricerca LF per questa lifeform (nomi dal DB)
-const lfMetalBuildings = computed(() => {
-    const lf = props.planet.lifeform || 'humans';
-    const bldMap = {
-        humans: ['1011'],
-        rocktal: [],
-        mecha: ['3007', '3011'],
-        kaelesh: ['4007']
-    };
-    const ids = bldMap[lf] || [];
-    const catKey = `lf_${lf}`;
-    const cat = OGAME_DB[catKey];
-    if (!cat) return [];
-    return ids.map(id => {
-        const item = cat.items[id];
-        return { id, name: item?.name || id };
-    });
-});
+const lfMetalBuildings = computed(() =>
+    LF_BOOST_BUILDING_LIST.filter(b => b.species === (props.planet.lifeform || 'humans'))
+);
 
 // Moltiplicatore combinato (lifeform level + edifici amplificatori) per il display nella card.
 // Gli edifici del pianeta amplificano tutte le ricerche, indipendentemente dalla specie.
@@ -82,9 +57,6 @@ const planetResearchMult = computed(() => calcPlanetResearchMult(props.planet));
 
 // Verifica se una ricerca LF è attiva. Default: inattiva (deve essere true esplicito)
 const isLfActive = (id) => props.planet.lfActive?.[id] === true;
-
-// Card compatta: i controlli si aprono con "Modifica pianeta"
-const editOpen = ref(false);
 
 // Riassunto per la card chiusa
 const lifeformLabel = computed(() => t('opt_' + (props.planet.lifeform || 'humans')));
@@ -402,7 +374,7 @@ const breakdown = computed(() => {
     </template>
 
     <!-- Apri / chiudi la modifica -->
-    <button type="button" @click="editOpen = !editOpen" :aria-expanded="editOpen"
+    <button type="button" @click="emit('toggle-edit')" :aria-expanded="editOpen"
             class="mt-auto w-full flex items-center gap-2 px-3.5 py-2.5 text-xs text-slate-400 hover:text-slate-200 transition-colors">
       {{ editOpen ? t('pc_close') : t('pc_edit') }}
       <svg class="w-3 h-3 ml-auto transition-transform duration-150" :class="{ 'rotate-180': editOpen }" aria-hidden="true"

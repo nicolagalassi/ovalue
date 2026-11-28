@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { useOgameFormulas } from '../src/composables/useOgameFormulas';
 import { profileFromFixture } from './helpers';
+import { applyExportToProduction } from '../src/composables/exporterImport';
 
 const f = useOgameFormulas();
 
@@ -48,5 +49,27 @@ describe('bonus ricerche LF', () => {
         const pct = f.calcLFResearchBonus([planet]);
         expect(pct.fromResearch).toBe(false);
         expect(f.calcPlanetMetalProduction(planet, settings, pct).totPerc).toBe(12);
+    });
+
+    it('con lfBonusManual il totale manuale sostituisce le ricerche', () => {
+        const { production } = profileFromFixture('veritate');
+        const p0 = production.planets[0];
+        const auto = f.calcLFResearchBonus(production.planets, production.settings);
+        const manualSettings = { ...production.settings, lfBonus: 50, lfBonusManual: true };
+        const manual = f.calcLFResearchBonus(production.planets, manualSettings);
+        expect(auto.fromResearch).toBe(true);
+        expect(manual.fromResearch).toBe(false);
+        // il Collezionista da T18 resta calcolato dalle ricerche
+        expect(manual.collectorBonus).toBe(auto.collectorBonus);
+        const base = f.calcPlanetMetalProduction(p0, production.settings, auto).totPerc;
+        const withManual = f.calcPlanetMetalProduction(p0, manualSettings, manual).totPerc;
+        expect(withManual - base).toBeCloseTo(50 - auto.metal, 6);
+    });
+
+    it("l'import dal gioco riporta il bonus LF ad AUTO", () => {
+        const { raw, production } = profileFromFixture('veritate');
+        production.settings.lfBonusManual = true;
+        applyExportToProduction(production, raw);
+        expect(production.settings.lfBonusManual).toBeUndefined();
     });
 });

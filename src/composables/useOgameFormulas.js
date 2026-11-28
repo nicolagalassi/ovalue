@@ -1,4 +1,4 @@
-import { OGAME_DB } from '../data/ogame_db';
+import { OGAME_DB, LF_RESEARCH_BOOST_BUILDINGS } from '../data/ogame_db';
 
 // Numeri interi con separatore delle migliaia sempre presente: in it-IT Intl non raggruppa
 // i numeri a 4 cifre ("7500" accanto a "28.000" nelle colonne).
@@ -178,13 +178,7 @@ export function useOgameFormulas() {
     // Vale per TUTTE le ricerche del pianeta (anche cross-species), ma contano solo
     // gli edifici della specie ATTIVA: quelli di specie usate in passato restano sul
     // pianeta ma sono inattivi e non amplificano nulla.
-    // Rates: Metropolis 0.5%/lvl, HPT 0.3%/lvl, CMP 0.4%/lvl, Clone 0.25%/lvl
-    const LF_RESEARCH_BOOST_BUILDINGS = {
-        humans:  { '1011': 0.005 },                  // Metropolis
-        rocktal: {},
-        mecha:   { '3007': 0.003, '3011': 0.004 },   // Trasformatore alta potenza, Produzione massa chip
-        kaelesh: { '4007': 0.0025 }                  // Laboratorio Clonazione
-    };
+    // Quote per livello in LF_RESEARCH_BOOST_BUILDINGS (ogame_db.js).
     const calcPlanetResearchMult = (p) => {
         const lfLevel = parseInt(p.lifeformLevel) || 0;
         const bld     = p.lfBuildings || {};
@@ -232,7 +226,11 @@ export function useOgameFormulas() {
     const hasLFResearchData = (planets) =>
         Array.isArray(planets) && planets.some(p => Object.values(p.lfResearch || {}).some(v => v > 0));
 
-    const calcLFResearchBonus = (planets) => {
+    // Sorgente del bonus LF: le ricerche se ci sono dati, a meno che il profilo
+    // non usi il totale manuale (settings.lfBonusManual, solo profili non sincronizzati).
+    const lfFromResearch = (planets, settings) => !settings?.lfBonusManual && hasLFResearchData(planets);
+
+    const calcLFResearchBonus = (planets, settings) => {
         if (!Array.isArray(planets) || planets.length === 0)
             return { metal: 0, crystal: 0, deuterium: 0, collectorBonus: 0, fromResearch: false };
 
@@ -251,7 +249,7 @@ export function useOgameFormulas() {
             crystal:        bonusPerc.crystal * 100,
             deuterium:      bonusPerc.deuterium * 100,
             collectorBonus: bonusPerc.collectorBonus * 100,
-            fromResearch:   hasLFResearchData(planets)
+            fromResearch:   lfFromResearch(planets, settings)
         };
     };
 
@@ -266,6 +264,7 @@ export function useOgameFormulas() {
         calcLFResearchBonus,
         calcPlanetLFContribution,
         calcPlanetResearchMult,
-        hasLFResearchData
+        hasLFResearchData,
+        lfFromResearch
     };
 }

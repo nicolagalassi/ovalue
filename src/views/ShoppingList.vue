@@ -7,7 +7,7 @@ import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
 import { useOverlay } from '../composables/useOverlay';
 import { SHOP_ITEMS, DM_PACKAGES, DM_EVENT_BONUSES, dmPackageAmount } from '../data/ogame_db';
-import { DISCOUNTABLE_NEW_ITEM, getPlatinumEventFactor, getEventDiscountFactor } from '../data/shopDiscounts';
+import { getPlatinumEventFactor, getEventDiscountFactor, ITEM_DISCOUNT_PCTS, CASHBACK_PCTS, normalizeEventId, parseEventPct, itemDiscountPct, cashbackRate, isItemDiscountEligible, eventLabel } from '../data/shopDiscounts';
 
 /**
  * Shopping List V5 - "Event Spotlight" Layout
@@ -130,7 +130,7 @@ const dmSelectedPackage = computed(() => {
 watch(activeProfile, (newP) => {
     if (newP && newP.shoppingList) {
         shopCart.value = migrateCartTiers(JSON.parse(JSON.stringify(newP.shoppingList.cart || [])));
-        activeDiscountEvent.value = newP.shoppingList.activeEvent || 'none';
+        activeDiscountEvent.value = normalizeEventId(newP.shoppingList.activeEvent);
     }
 }, { immediate: true });
 
@@ -190,32 +190,34 @@ watch(activeDiscountEvent, () => nextTick(setupObserver));
 // piattaforma: stesso peso visivo su ogni OS.
 const DISCOUNT_EVENTS = [
     { id: 'none',         label: 'shop_event_none',         paths: ['M6 18L18 6M6 6l12 12'] },
-    { id: 'discount',     label: 'shop_event_discount',     paths: ['M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'] },
-    { id: 'discount_20',  label: 'shop_event_discount_20',  paths: ['M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.657 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z', 'M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z'] },
+    { id: 'discount',     label: 'shop_event_discount',     pcts: ITEM_DISCOUNT_PCTS, defaultPct: 15, paths: ['M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'] },
     { id: 'boosters',     label: 'shop_event_boosters',     paths: ['M13 10V3L4 14h7v7l9-11h-7z'] },
     { id: 'resources',    label: 'shop_event_resources',    paths: ['M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'] },
     { id: 'classes',      label: 'shop_event_classes',      paths: ['M12 14l9-5-9-5-9 5 9 5z', 'M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222'] },
     { id: 'platinum',     label: 'shop_event_platinum',     paths: ['M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'] },
     { id: 'construction', label: 'shop_event_construction', paths: ['M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z', 'M15 12a3 3 0 11-6 0 3 3 0 016 0z'] },
-    { id: 'cashback',     label: 'shop_event_cashback',     paths: ['M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z'] },
+    { id: 'cashback',     label: 'shop_event_cashback',     pcts: CASHBACK_PCTS, defaultPct: 20, paths: ['M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z'] },
     { id: 'merchant',     label: 'shop_event_merchant',     paths: ['M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3'] },
     { id: 'relocate',     label: 'shop_event_relocate',     paths: ['M12 19l9 2-9-18-9 18 9-2zm0 0v-8'] },
     { id: 'slots',        label: 'shop_event_slots',        paths: ['M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z'] },
     { id: 'expedition',   label: 'shop_event_expedition',   paths: ['M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z'] },
 ];
 
-const getEventInfo = (eventId) => DISCOUNT_EVENTS.find(e => e.id === eventId);
+// Sconto Item e Cashback sono un evento ciascuno con la percentuale a scelta:
+// l'id attivo porta la percentuale ('discount_10'), il gruppo è il pulsante.
+const eventGroupId = (eventId) => parseEventPct(eventId)?.group || normalizeEventId(eventId);
+const getEventInfo = (eventId) => DISCOUNT_EVENTS.find(e => e.id === eventGroupId(eventId));
+const activeEventGroup = computed(() => getEventInfo(activeDiscountEvent.value));
+const activeEventPct = computed(() => parseEventPct(activeDiscountEvent.value)?.pct);
+const selectEvent = (evt) => {
+    if (evt.id === eventGroupId(activeDiscountEvent.value)) return;
+    activeDiscountEvent.value = evt.pcts ? `${evt.id}_${evt.defaultPct}` : evt.id;
+};
 
 // Calculation Helpers
 const isItemDiscounted = (itemKey, tier, eventId) => {
     if (eventId === 'none') return false;
-    if (eventId === 'discount' || eventId === 'discount_20') {
-        if (DISCOUNTABLE_NEW_ITEM(itemKey)) return true;
-        const item = SHOP_ITEMS.items[itemKey];
-        const excludeCats = ['officers_only', 'ingame', 'construction', 'expedition'];
-        if (item && !excludeCats.includes(item.cat)) return true;
-        return false;
-    }
+    if (itemDiscountPct(eventId)) return isItemDiscountEligible(itemKey);
     if (eventId === 'boosters'     && String(itemKey).includes('booster')) return true;
     if (eventId === 'resources'    && String(itemKey).includes('res_package')) return true;
     if (eventId === 'classes'      && (String(itemKey).includes('class_') || (String(itemKey).includes('staff_') && itemKey !== 'staff_command'))) return true;
@@ -367,7 +369,7 @@ const addToShopCart = (id, tier, duration, baseCost) => {
     const mult = Math.max(1, itemQuantities[id] || 1);
     const event = activeDiscountEvent.value;
     const cost = getCalculatedCost(id, tier, duration, baseCost);
-    const cbPerUnit = event === 'cashback' ? Math.floor(cost * 0.2) : 0;
+    const cbPerUnit = Math.floor(cost * cashbackRate(event));
 
     const existing = shopCart.value.find(i => i.id === id && i.tier === tier && i.duration === duration && i.event === event);
     if (existing) {
@@ -392,7 +394,7 @@ const stepCartQty = (item, delta) => {
     item.mult = newMult;
     item.unitCost = unit;
     item.cost = unit * newMult;
-    item.cashback = (item.event === 'cashback' ? Math.floor(unit * 0.2) : 0) * newMult;
+    item.cashback = Math.floor(unit * cashbackRate(item.event)) * newMult;
 };
 
 const removeCartItem = (item) => {
@@ -407,7 +409,27 @@ const doClearCart = () => { clearCart(); clearCartConfirmOpen.value = false; };
 const totalShopCartMO = computed(() => shopCart.value.reduce((s, i) => s + i.cost, 0));
 const totalShopCartCashback = computed(() => shopCart.value.reduce((s, i) => s + (i.cashback || 0), 0));
 const cartTotalQty = computed(() => shopCart.value.reduce((s, i) => s + i.mult, 0));
-const reversedCart = computed(() => [...shopCart.value].reverse());
+// Carrello laterale: le varianti dello stesso item (fascia, durata, evento)
+// stanno sotto un'unica intestazione, ordinate per fascia e durata; i gruppi
+// restano nell'ordine dell'ultima aggiunta.
+const TIER_ORDER = ['none', 'bronze', 'silver', 'gold', 'platinum'];
+const cartGroups = computed(() => {
+    const groups = new Map();
+    for (const item of [...shopCart.value].reverse()) {
+        let g = groups.get(item.id);
+        if (!g) groups.set(item.id, g = { id: item.id, tKey: item.tKey, items: [], cost: 0 });
+        g.items.push(item);
+        g.cost += item.cost;
+    }
+    for (const g of groups.values()) {
+        g.items.sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier)
+            || (parseInt(a.duration) || 0) - (parseInt(b.duration) || 0));
+    }
+    return [...groups.values()];
+});
+// Etichetta breve di una variante: il valore della fascia ("+4", "30%") se
+// c'è, altrimenti il nome della fascia; il colore resta nel pallino.
+const cartVariantLabel = (item) => item.tier === 'none' ? '' : (getTierSuffix(item.tKey, item.tier) || getTierDisplayName(item.tKey, item.tier));
 
 // ── Stima in € del carrello ───────────────────────────────────────────────
 // Converte il totale MO usando il taglio selezionato nel selettore MO:
@@ -512,9 +534,9 @@ const getSwipeStyle = (idx) => {
             <button
               v-for="evt in DISCOUNT_EVENTS" :key="evt.id"
               type="button"
-              @click="activeDiscountEvent = evt.id"
+              @click="selectEvent(evt)"
               class="event-btn"
-              :class="{ 'event-active': activeDiscountEvent === evt.id }"
+              :class="{ 'event-active': activeEventGroup?.id === evt.id }"
             >
               <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path v-for="(p, i) in evt.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
@@ -564,7 +586,7 @@ const getSwipeStyle = (idx) => {
               <span class="flex-1 text-left truncate">{{ t(cat.name) }}</span>
               <span v-if="categoryHasEventItems[cat.id]"
                     class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"
-                    :title="t(getEventInfo(activeDiscountEvent)?.label)"></span>
+                    :title="eventLabel(t, activeDiscountEvent)"></span>
             </button>
           </div>
         </div>
@@ -586,9 +608,9 @@ const getSwipeStyle = (idx) => {
               <div class="mobile-event-bar flex gap-2 overflow-x-auto pb-6 pt-2 px-1 custom-scrollbar no-scrollbar -ml-1">
                 <button
                   v-for="evt in DISCOUNT_EVENTS" :key="evt.id"
-                  @click="activeDiscountEvent = evt.id"
+                  @click="selectEvent(evt)"
                   class="mobile-evt-btn shrink-0"
-                  :class="{ 'mobile-evt-active': activeDiscountEvent === evt.id }"
+                  :class="{ 'mobile-evt-active': activeEventGroup?.id === evt.id }"
                 >
                   <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                     <path v-for="(p, i) in evt.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
@@ -695,18 +717,28 @@ const getSwipeStyle = (idx) => {
 
       <!-- Banner evento attivo -->
       <div v-if="activeDiscountEvent !== 'none'" class="mt-2">
-        <div class="event-banner flex items-center gap-3 md:gap-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] px-4 py-3">
+        <div class="event-banner flex flex-wrap items-center gap-3 md:gap-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] px-4 py-3">
           <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-300 flex-shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path v-for="(p, i) in getEventInfo(activeDiscountEvent).paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
             </svg>
           </div>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-bold text-emerald-200 leading-tight truncate">{{ t(getEventInfo(activeDiscountEvent).label) }}</div>
+          <div class="flex-1 basis-48 min-w-0">
+            <div class="text-sm font-bold text-emerald-200 leading-tight truncate">{{ eventLabel(t, activeDiscountEvent) }}</div>
             <div class="text-[11px] text-emerald-400/70 mt-0.5">
-              <template v-if="activeDiscountEvent === 'cashback'">{{ t('shop_event_cashback_note') }}</template>
+              <template v-if="cashbackRate(activeDiscountEvent)">{{ t('shop_event_cashback_note').replace('{pct}', activeEventPct) }}</template>
               <template v-else-if="eventRelatedCount > 0">{{ eventRelatedCount }} {{ t('shop_items_on_sale') }}</template>
             </div>
+          </div>
+          <div v-if="activeEventGroup?.pcts" role="radiogroup" :aria-label="t(activeEventGroup.label)"
+               class="flex items-center gap-1 p-1 rounded-lg bg-black/20 border border-emerald-500/20 flex-shrink-0">
+            <button v-for="pct in activeEventGroup.pcts" :key="pct" type="button" role="radio"
+                    :aria-checked="activeEventPct === pct"
+                    @click="activeDiscountEvent = `${activeEventGroup.id}_${pct}`"
+                    class="px-2.5 py-1 rounded-md text-xs font-bold tabular-nums transition-colors"
+                    :class="activeEventPct === pct ? 'bg-emerald-500/25 text-emerald-100' : 'text-emerald-300/60 hover:text-emerald-200'">
+              {{ pct }}%
+            </button>
           </div>
           <button @click="activeDiscountEvent = 'none'"
                   class="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider text-emerald-300/70 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors flex-shrink-0">
@@ -981,48 +1013,41 @@ const getSwipeStyle = (idx) => {
         </div>
 
         <div class="cart-scroll-area custom-scrollbar">
-          <div v-for="item in reversedCart" :key="item.id + item.tier + item.duration + item.event"
-               class="group cart-row flex items-start gap-2.5 py-2.5 border-t border-ogame-line">
-            <!-- Thumb -->
-            <div class="w-10 h-10 rounded-lg bg-black/40 border border-slate-700/25 flex items-center justify-center flex-shrink-0 overflow-hidden">
-              <img v-if="shopItemImageSrc(item.tKey)" :src="shopItemImageSrc(item.tKey)" :alt="t(item.tKey)" class="w-[85%] h-[85%] object-contain" loading="lazy" />
-              <svg v-else class="w-5 h-5" :class="DEFAULT_GLYPH.tint.split(' ')[0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
-              </svg>
+          <div v-for="g in cartGroups" :key="g.id" class="cart-row py-2 border-t border-ogame-line">
+            <!-- Intestazione item: una volta sola per tutte le varianti -->
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-md bg-black/40 border border-slate-700/25 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                <img v-if="shopItemImageSrc(g.tKey)" :src="shopItemImageSrc(g.tKey)" :alt="t(g.tKey)" class="w-[85%] h-[85%] object-contain" loading="lazy" />
+                <svg v-else class="w-4 h-4" :class="DEFAULT_GLYPH.tint.split(' ')[0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
+                </svg>
+              </div>
+              <span class="flex-1 min-w-0 text-xs font-semibold text-slate-100 truncate" :title="t(g.tKey)">{{ t(g.tKey) }}</span>
+              <span v-if="g.items.length > 1" class="text-xs font-semibold text-slate-300 tabular-nums">{{ formatNum(g.cost) }}</span>
             </div>
 
-            <div class="flex-1 min-w-0">
-              <div class="text-xs font-semibold text-slate-100 line-clamp-2 leading-snug" :title="t(item.tKey)">{{ t(item.tKey) }}</div>
-              <div class="flex flex-wrap items-center gap-1 mt-1">
-                <span v-if="item.tier !== 'none'" class="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-1.5 py-px rounded border"
-                      :class="getTierBadgeClass(item.tier)">
-                  <span class="w-1.5 h-1.5 rounded-full" :class="getTierDotClass(item.tier)"></span>
-                  {{ getTierDisplayName(item.tKey, item.tier) }}{{ getTierSuffix(item.tKey, item.tier) ? ' ' + getTierSuffix(item.tKey, item.tier) : '' }}
-                </span>
-                <span v-if="item.duration !== 'base'"
-                      class="text-[11px] font-bold text-ogame-accent uppercase px-1.5 py-px bg-ogame-accent/10 border border-ogame-accent/20 rounded">{{ item.duration }}</span>
-                <span v-if="item.event && item.event !== 'none'"
-                      class="inline-flex items-center text-emerald-300 px-1 py-px bg-emerald-500/10 border border-emerald-500/20 rounded"
-                      :title="t(getEventInfo(item.event)?.label)">
-                  <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path v-for="(p, i) in (getEventInfo(item.event)?.paths || [])" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
-                  </svg>
-                </span>
+            <!-- Una riga per variante: fascia · durata · evento | quantità | prezzo -->
+            <div v-for="item in g.items" :key="item.tier + item.duration + item.event"
+                 class="flex items-center gap-1.5 mt-1 min-h-7">
+              <div class="flex-1 min-w-0 flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 truncate"
+                   :title="[item.tier !== 'none' ? getTierDisplayName(item.tKey, item.tier) : '', item.duration !== 'base' ? item.duration : '', item.event && item.event !== 'none' ? eventLabel(t, item.event) : ''].filter(Boolean).join(' · ')">
+                <span v-if="item.tier !== 'none'" class="w-2 h-2 rounded-full flex-shrink-0" :class="getTierDotClass(item.tier)"></span>
+                <span v-if="cartVariantLabel(item)" class="truncate">{{ cartVariantLabel(item) }}</span>
+                <span v-if="item.duration !== 'base'" class="text-ogame-accent uppercase">{{ item.duration }}</span>
+                <svg v-if="item.event && item.event !== 'none'" class="w-3 h-3 flex-shrink-0 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path v-for="(p, i) in (getEventInfo(item.event)?.paths || [])" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
+                </svg>
               </div>
-              <!-- Qty stepper -->
-              <div class="inline-flex items-center border border-slate-700 rounded-md mt-1.5">
-                <button @click="stepCartQty(item, -1)" class="qty-step" :aria-label="t('shop_label_qty') + ' −1'">−</button>
-                <span class="text-[13px] font-semibold tabular-nums text-slate-100 min-w-[28px] text-center">{{ item.mult }}</span>
-                <button @click="stepCartQty(item, 1)" class="qty-step" :aria-label="t('shop_label_qty') + ' +1'">+</button>
+              <div class="inline-flex items-center border border-slate-700 rounded-md flex-shrink-0">
+                <button @click="stepCartQty(item, -1)" class="qty-step qty-step-sm" :aria-label="t('shop_label_qty') + ' −1'">−</button>
+                <span class="text-xs font-semibold tabular-nums text-slate-100 min-w-[24px] text-center">{{ item.mult }}</span>
+                <button @click="stepCartQty(item, 1)" class="qty-step qty-step-sm" :aria-label="t('shop_label_qty') + ' +1'">+</button>
               </div>
-            </div>
-
-            <div class="flex flex-col items-end gap-1 flex-shrink-0">
-              <span class="text-[13px] font-semibold text-slate-100 tabular-nums">{{ formatNum(item.cost) }}</span>
-              <span v-if="item.mult > 1" class="text-[11px] text-slate-400 font-mono">{{ formatNum(item.unitCost ?? Math.round(item.cost / item.mult)) }} {{ t('shop_list_each') }}</span>
+              <span class="min-w-[64px] text-right text-xs font-semibold text-slate-100 tabular-nums flex-shrink-0"
+                    :title="formatNum(item.unitCost ?? Math.round(item.cost / Math.max(1, item.mult))) + ' ' + t('shop_list_each')">{{ formatNum(item.cost) }}</span>
               <button @click="removeCartItem(item)" :aria-label="t('btn_delete')"
-                      class="text-slate-400 hover:text-rose-400 transition-colors p-0.5">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      class="text-slate-500 hover:text-rose-400 transition-colors p-0.5 flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
           </div>
@@ -1114,7 +1139,7 @@ const getSwipeStyle = (idx) => {
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path v-for="(p, i) in (getEventInfo(item.event)?.paths || [])" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                       </svg>
-                      {{ t(getEventInfo(item.event)?.label) }}
+                      {{ eventLabel(t, item.event) }}
                     </span>
                   </div>
                   <!-- Qty stepper -->
@@ -1342,6 +1367,7 @@ const getSwipeStyle = (idx) => {
 }
 @media (hover: hover) and (pointer: fine) { .qty-step:hover:not(:disabled) { background: rgba(255,255,255,0.05); color: #fff; } }
 .qty-step:disabled { opacity: 0.3; cursor: not-allowed; }
+.qty-step-sm { width: 22px; height: 22px; font-size: 13px; }
 
 
 .price-cell {

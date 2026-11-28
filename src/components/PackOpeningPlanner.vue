@@ -12,7 +12,7 @@ import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
 import { useOgameFormulas, formatInt, formatPct } from '../composables/useOgameFormulas';
 import { SHOP_ITEMS, RES_AMP_PCTS } from '../data/ogame_db';
-import { getEventDiscountFactor } from '../data/shopDiscounts';
+import { getEventDiscountFactor, ITEM_DISCOUNT_PCTS, CASHBACK_PCTS, cashbackRate, normalizeEventId, eventLabel } from '../data/shopDiscounts';
 
 const { t } = useLanguage();
 const { activeProfile, saveProfiles } = useProfiles();
@@ -38,15 +38,25 @@ const AMPS = RES_AMP_PCTS.map(pct => ({
     base: SHOP_ITEMS.items[`res_amp_${pct}`].costs.none['30d'],
 }));
 
-// 'best' = per ogni item lo sconto più alto tra gli eventi disponibili.
-const EVENT_IDS = ['none', 'discount', 'discount_20', 'boosters', 'resources', 'platinum'];
+// Eventi che toccano pacchi e amplificatori: sconto item, item platino e
+// cashback. 'best' = per ogni item lo sconto più alto tra quelli di prezzo.
+const PRICE_EVENT_IDS = [...ITEM_DISCOUNT_PCTS.map(p => `discount_${p}`), 'platinum'];
+const EVENT_IDS = ['none', ...PRICE_EVENT_IDS, ...CASHBACK_PCTS.map(p => `cashback_${p}`)];
 const EVENT_OPTIONS = [
-    { id: 'best', label: 'pop_best_discount' },
-    ...EVENT_IDS.map(id => ({ id, label: `shop_event_${id}` })),
+    { id: 'best', label: () => t('pop_best_discount') },
+    ...EVENT_IDS.map(id => ({ id, label: () => eventLabel(t, id) })),
 ];
-const factorFor = (key, tier, dur, eventId) => eventId === 'best'
-    ? Math.min(...EVENT_IDS.map(e => getEventDiscountFactor(key, tier, dur, e)))
-    : getEventDiscountFactor(key, tier, dur, eventId);
+// Il cashback restituisce in MO una quota della spesa: reinvestita vale come
+// sconto equivalente. Resta fuori da 'best' perché non è uno sconto di prezzo.
+const factorFor = (key, tier, dur, eventId) => {
+    if (eventId === 'best') return Math.min(...PRICE_EVENT_IDS.map(e => getEventDiscountFactor(key, tier, dur, e)));
+    return cashbackRate(eventId) ? 1 - cashbackRate(eventId) : getEventDiscountFactor(key, tier, dur, eventId);
+};
+// Eventi salvati che qui non esistono più (es. sconto amplificatori) → 'best'.
+const validEvent = (id) => {
+    const n = normalizeEventId(id);
+    return n === 'best' || EVENT_IDS.includes(n) ? n : 'best';
+};
 
 // ── Stato (persistito nel profilo) ────────────────────────────────────────
 const createDefaults = () => ({
@@ -64,6 +74,8 @@ watch(activeProfile, (p) => {
     Object.assign(state, d, saved ? JSON.parse(JSON.stringify(saved)) : {});
     state.enabled = { ...d.enabled, ...(saved?.enabled || {}) };
     delete state.mode; // vecchio formato: budget = costo dei pacchi
+    state.packEvent = validEvent(state.packEvent);
+    state.itemEvent = validEvent(state.itemEvent);
 }, { immediate: true });
 
 let saveDebounce = null;
@@ -301,16 +313,17 @@ const strategyLabel = (s) => {
                 <div>
                     <label for="pop-pack-event" class="ov-label mb-1.5">{{ t('pop_pack_event') }}</label>
                     <select id="pop-pack-event" v-model="state.packEvent" class="input-glass w-full h-9 px-3 text-sm">
-                        <option v-for="e in EVENT_OPTIONS" :key="e.id" :value="e.id">{{ t(e.label) }}</option>
+                        <option v-for="e in EVENT_OPTIONS" :key="e.id" :value="e.id">{{ e.label() }}</option>
                     </select>
                     <p class="text-[11px] text-slate-400 mt-1">{{ t('pop_pack_price') }}: <span class="text-slate-100 font-semibold tabular-nums">{{ formatNum(packPrice) }}</span></p>
                 </div>
                 <div>
                     <label for="pop-item-event" class="ov-label mb-1.5">{{ t('pop_item_event') }}</label>
                     <select id="pop-item-event" v-model="state.itemEvent" class="input-glass w-full h-9 px-3 text-sm">
-                        <option v-for="e in EVENT_OPTIONS" :key="e.id" :value="e.id">{{ t(e.label) }}</option>
+                        <option v-for="e in EVENT_OPTIONS" :key="e.id" :value="e.id">{{ e.label() }}</option>
                     </select>
                 </div>
+                <p v-if="cashbackRate(state.packEvent) || cashbackRate(state.itemEvent)" class="text-[11px] text-slate-400">{{ t('pop_cashback_hint') }}</p>
             </div>
 
             <!-- Item considerati -->

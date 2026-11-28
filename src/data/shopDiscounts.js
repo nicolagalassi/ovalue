@@ -3,7 +3,7 @@
 import { SHOP_ITEMS } from './ogame_db';
 
 // Nuovi item (amplificatori risorse/spedizioni, computer spedizioni, offerte
-// mercante) resi idonei agli sconti "item 15%/20%" e "item platino" a
+// mercante) resi idonei agli sconti item e "item platino" a
 // prescindere da categoria/tier — usato sia per l'idoneità sia per il fattore
 // di sconto, così le due funzioni restano coerenti.
 export const DISCOUNTABLE_NEW_ITEM = (itemKey) =>
@@ -31,19 +31,38 @@ export const getPlatinumEventFactor = (itemKey, tier) => {
     return 1;
 };
 
+// Eventi a percentuale variabile: un id per percentuale ('discount_10',
+// 'cashback_25'…). Gli id storici senza percentuale restano validi.
+export const ITEM_DISCOUNT_PCTS = [10, 15, 20];
+export const CASHBACK_PCTS = [15, 20, 25];
+const LEGACY_EVENT_IDS = { discount: 'discount_15', cashback: 'cashback_20' };
+export const normalizeEventId = (eventId) => LEGACY_EVENT_IDS[eventId] || eventId || 'none';
+
+// 'discount_15' → { group: 'discount', pct: 15 }; null per gli eventi fissi.
+export const parseEventPct = (eventId) => {
+    const m = /^(discount|cashback)_(\d+)$/.exec(normalizeEventId(eventId));
+    return m ? { group: m[1], pct: parseInt(m[2]) } : null;
+};
+export const itemDiscountPct = (eventId) => {
+    const p = parseEventPct(eventId);
+    return p?.group === 'discount' ? p.pct : 0;
+};
+export const cashbackRate = (eventId) => {
+    const p = parseEventPct(eventId);
+    return p?.group === 'cashback' ? p.pct / 100 : 0;
+};
+
+// Idoneità allo sconto item: tutto tranne ufficiali, in-game, costruzioni e
+// spedizioni, più i nuovi item.
+export const isItemDiscountEligible = (itemKey) => {
+    if (DISCOUNTABLE_NEW_ITEM(itemKey)) return true;
+    const item = SHOP_ITEMS.items[itemKey];
+    return !!item && !['officers_only', 'ingame', 'construction', 'expedition'].includes(item.cat);
+};
+
 export const getEventDiscountFactor = (itemKey, tier, dur, eventId) => {
-    if (eventId === 'discount') {
-        if (DISCOUNTABLE_NEW_ITEM(itemKey)) return 0.85;
-        const item = SHOP_ITEMS.items[itemKey];
-        const excludeCats = ['officers_only', 'ingame', 'construction', 'expedition'];
-        if (item && !excludeCats.includes(item.cat)) return 0.85;
-    }
-    if (eventId === 'discount_20') {
-        if (DISCOUNTABLE_NEW_ITEM(itemKey)) return 0.80;
-        const item = SHOP_ITEMS.items[itemKey];
-        const excludeCats = ['officers_only', 'ingame', 'construction', 'expedition'];
-        if (item && !excludeCats.includes(item.cat)) return 0.80;
-    }
+    const itemPct = itemDiscountPct(eventId);
+    if (itemPct) return isItemDiscountEligible(itemKey) ? 1 - itemPct / 100 : 1;
     if (eventId === 'boosters' && String(itemKey).includes('booster')) {
         if (dur === '7d')  return 0.9;
         if (dur === '30d') return 0.85;
@@ -57,4 +76,10 @@ export const getEventDiscountFactor = (itemKey, tier, dur, eventId) => {
     if (eventId === 'slots'      && (itemKey === 'slot_fleet' || itemKey === 'slot_expedition')) return 0.7;
     if (eventId === 'expedition' && String(itemKey).includes('exp_delay_')) return 0.8;
     return 1;
+};
+
+// Etichetta di un evento: per quelli a percentuale "Sconto Item (10%)".
+export const eventLabel = (t, eventId) => {
+    const p = parseEventPct(eventId);
+    return p ? `${t(`shop_event_${p.group}`)} (${p.pct}%)` : t(`shop_event_${eventId}`);
 };

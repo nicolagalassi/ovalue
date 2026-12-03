@@ -227,6 +227,17 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
 ## App OValue
 
+### Rimosso
+- **Piano Fusioni** tolto dalla home insieme al proxy `/fusion/` (regole in `netlify.toml`,
+  Worker `worker/index.js` ora eliminato, `run_worker_first` in `wrangler.jsonc`, denylist del
+  service worker): il repo `nicolagalassi/ogame-exodus` è archiviato. Cloudflare torna a servire
+  solo asset statici.
+
+### Corretto
+- **Nuova versione caricata al primo refresh**: `src/main.js` registra il service worker con
+  `registerSW({ immediate: true })`, che ricarica la pagina quando il nuovo SW prende il controllo.
+  Prima la pagina restava sulla grafica vecchia fino a un secondo refresh.
+
 ### Aggiunto
 - **Piano Fusioni** in home, riquadro evidenziato sotto i quattro strumenti, largo come due (tradotto in IT/EN/DE/FR): apre `/fusion/`, le classifiche unite
   delle fusioni 2026 (Exodus). Il sito resta nel suo repo (`nicolagalassi/ogame-exodus`) su

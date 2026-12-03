@@ -10,8 +10,6 @@ import { EXPORTER_INSTALL_URL } from '../data/links';
 import { TOOLS } from '../data/tools';
 
 const { t, currentLang } = useLanguage();
-// Exodus speaks Italian and English only: Italian stays Italian, every other language opens it in English
-const fusionHref = () => `/fusion/?lang=${currentLang.value === 'it' ? 'it' : 'en'}`;
 const { activeProfile } = useProfiles();
 const { formatNum } = useOgameFormulas();
 const { exporterDetected } = useExporterStatus();
@@ -151,22 +149,6 @@ const toolStat = (id) => {
         </div>
       </section>
 
-      <!-- ── PIANO FUSIONI: sito statico sotto /fusion/, caricamento completo (non router-link) ── -->
-      <a :href="fusionHref()"
-         class="fusion-banner ov-panel group flex items-center gap-4 px-5 py-4 hover:border-amber-400/40 transition-colors duration-150">
-        <span class="ov-tile" style="--tool:#fbbf24" aria-hidden="true">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4 4m-4-4l4-4"/></svg>
-        </span>
-        <div class="flex-grow min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-slate-100">{{ t('home_fusion_title') }}</span>
-            <span class="ov-tag ov-tag-warn">2026</span>
-          </div>
-          <span class="block text-sm text-slate-400 mt-0.5">{{ t('home_fusion_desc') }}</span>
-        </div>
-        <span class="ov-btn ov-btn-ghost ov-btn-sm flex-none">{{ t('btn_open') }}&nbsp;↗&#xFE0E;</span>
-      </a>
-
       <!-- ── Link esterni ─────────────────────────────────────────────────── -->
       <div class="flex items-center gap-2 flex-wrap">
         <a href="https://ostats.eu/" target="_blank" rel="noopener noreferrer" class="ov-btn ov-btn-ghost ov-btn-sm">
@@ -212,7 +194,7 @@ const toolStat = (id) => {
   .tool-card:hover .tool-open svg { transform: translateX(2px); }
 }
 .tool-card:active { transform: scale(0.99); }
-.tool-card:focus-visible, .fusion-banner:focus-visible { outline: 2px solid rgb(0 240 255 / 0.7); outline-offset: 3px; }
+.tool-card:focus-visible { outline: 2px solid rgb(0 240 255 / 0.7); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .tool-card, .tool-img { transition: border-color 150ms; }
   .tool-card:hover, .tool-card:active, .tool-card:hover .tool-img { transform: none; }

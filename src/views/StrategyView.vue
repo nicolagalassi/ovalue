@@ -21,6 +21,7 @@ const result = ref(null);
 const progress = ref(null);        // { step, maxSteps, currentProd, initialProd, target } dal worker
 const doneSteps = ref(new Set());  // blocchi spuntati come "fatto" nella roadmap
 const typeFilter = ref('all');     // filtro tipo nella roadmap
+const planetFilter = ref('all');   // filtro pianeta nella roadmap (indice pianeta o 'all')
 // Risorse già possedute, sconto shop e bonus MO: condivisi con Pack Exchange e
 // Shopping List (vivono nel profilo), si inseriscono una volta sola.
 const { stock, shopDiscount, moBonus } = usePurchaseSettings();
@@ -301,6 +302,7 @@ const buildStateEntry = (withResult) => ({
     lfChoice: [...lfChoice.value],
     doneSteps: withResult ? [...doneSteps.value] : [],
     typeFilter: typeFilter.value,
+    planetFilter: planetFilter.value,
     goalMode: goalMode.value,
     goalMSU: goalMSU.value,
     goalRes: goalRes.value,
@@ -356,6 +358,7 @@ const restoreProfileState = (profile) => {
         activeLfBasis = { profileId: profile?.id ?? null, ids: active };
         doneSteps.value = new Set();
         typeFilter.value = 'all';
+        planetFilter.value = 'all';
         result.value = null;
         coreHashAtPlan.value = null;
         return;
@@ -378,6 +381,7 @@ const restoreProfileState = (profile) => {
     activeLfBasis = { profileId: profile.id, ids: activeNow };
     doneSteps.value = new Set(Array.isArray(saved.doneSteps) ? saved.doneSteps : []);
     typeFilter.value = saved.typeFilter || 'all';
+    planetFilter.value = Number.isInteger(saved.planetFilter) ? saved.planetFilter : 'all';
     goalMode.value = saved.goalMode === 'spend' ? 'spend' : 'production';
     goalMSU.value = saved.goalMSU || 0;
     goalRes.value = Array.isArray(saved.goalRes) ? saved.goalRes : null;
@@ -430,7 +434,7 @@ onMounted(() => window.addEventListener('pagehide', onPageHide));
 // Persistenza dello stato per profilo. `result` e `doneSteps` sono sempre
 // riassegnati per intero, quindi non serve il deep watch (che su un piano da
 // centinaia di step costerebbe caro); solo lfChoice viene mutato in posizione.
-watch([target, lfResearchIds, doneSteps, typeFilter, result, goalMode, goalMSU], saveProfileState);
+watch([target, lfResearchIds, doneSteps, typeFilter, planetFilter, result, goalMode, goalMSU], saveProfileState);
 watch(lfChoice, saveProfileState, { deep: true });
 
 // Applica le ipotesi di simulazione allo stato iniziale (copia: il profilo non
@@ -838,6 +842,7 @@ const finalizePlan = (planRes, initialState, kept = null) => {
     coreHashAtPlan.value = coreFingerprint(activeProfile.value, kept ? res.steps : null);
     doneSteps.value = new Set();
     typeFilter.value = 'all';
+    planetFilter.value = 'all';
     isComputing.value = false;
     progress.value = null;
     // I risultati compaiono sotto la configurazione: li si porta in vista
@@ -1005,11 +1010,29 @@ const presentTypes = computed(() => {
     const seen = new Set();
     return groupedSteps.value.filter(b => !seen.has(b.type) && seen.add(b.type)).map(b => b.type);
 });
-const filteredSteps = computed(() =>
-    typeFilter.value === 'all'
-        ? groupedSteps.value
-        : groupedSteps.value.filter(b => b.type === typeFilter.value)
+// Pianeti toccati dal piano, per il filtro pianeta (in ordine di pianeta)
+const presentPlanets = computed(() => {
+    const byIdx = new Map();
+    planBlocks.value.forEach(b => b.planetDetails.forEach(pd => byIdx.set(pd.idx, pd.name)));
+    return [...byIdx].sort((a, b) => a[0] - b[0]).map(([idx, name]) => ({ idx, name }));
+});
+// Filtro pianeta effettivo: un valore salvato che non corrisponde a nessun pianeta
+// del piano (o con il controllo nascosto) vale "tutti", altrimenti la roadmap
+// resterebbe vuota senza un modo per sbloccarla.
+const activePlanetFilter = computed(() =>
+    presentPlanets.value.length > 1 && presentPlanets.value.some(p => p.idx === planetFilter.value)
+        ? planetFilter.value
+        : 'all'
 );
+// Un blocco raggruppato passa il filtro se il pianeta è tra i suoi: la riga resta
+// il blocco intero, perché la spunta e i pacchetti sono per blocco.
+const filteredSteps = computed(() => {
+    const tp = typeFilter.value, pl = activePlanetFilter.value;
+    return groupedSteps.value.filter(b =>
+        (tp === 'all' || b.type === tp) &&
+        (pl === 'all' || b.planetDetails.some(pd => pd.idx === pl))
+    );
+});
 // Avanzamento del piano verso il target per una riga della roadmap
 const rowProgressPct = computed(() => {
     if (!result.value) return () => 0;
@@ -1810,7 +1833,19 @@ const resourcesSummary = computed(() => [
                             {{ stepTypeLabel(tp) }}
                         </button>
                     </div>
+                    <!-- Filtro per pianeta: stesso controllo segmentato delle opzioni di simulazione -->
+                    <div v-if="presentPlanets.length > 1" class="mt-2 flex items-center gap-2 min-w-0">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex-none">{{ t('lbl_planet') }}</span>
+                        <div class="ov-seg min-w-0" role="group" :aria-label="t('strategy_filter_planet')">
+                            <button type="button" @click="planetFilter = 'all'" :aria-pressed="activePlanetFilter === 'all'">{{ t('lbl_all') }}</button>
+                            <button v-for="pl in presentPlanets" :key="pl.idx" type="button"
+                                    @click="planetFilter = activePlanetFilter === pl.idx ? 'all' : pl.idx"
+                                    :aria-pressed="activePlanetFilter === pl.idx">{{ pl.name }}</button>
+                        </div>
+                    </div>
                 </div>
+
+                <p v-if="!filteredSteps.length" class="px-5 py-6 text-center text-[12px] text-slate-400">{{ t('strategy_filter_empty') }}</p>
 
                 <!-- Desktop table -->
                 <div class="hidden md:block overflow-x-auto overflow-y-auto max-h-[70vh] custom-scrollbar">
@@ -1881,7 +1916,9 @@ const resourcesSummary = computed(() => [
                                                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[12px] leading-snug whitespace-nowrap max-w-full truncate"
                                                   :class="pd.done
                                                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                                                      : 'border-slate-700/50 bg-black/30 text-slate-200'">
+                                                      : pd.idx === activePlanetFilter
+                                                          ? 'border-ogame-accent/50 bg-ogame-accent/10 text-ogame-accent'
+                                                          : 'border-slate-700/50 bg-black/30 text-slate-200'">
                                                 <span v-if="pd.done" aria-hidden="true">✓</span>{{ pd.name }}
                                             </span>
                                         </div>
@@ -1945,7 +1982,9 @@ const resourcesSummary = computed(() => [
                                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[12px] tabular-nums leading-snug whitespace-nowrap max-w-full truncate"
                                       :class="pd.done
                                           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                                          : 'border-slate-700/50 bg-black/30 text-slate-200'">
+                                          : pd.idx === activePlanetFilter
+                                              ? 'border-ogame-accent/50 bg-ogame-accent/10 text-ogame-accent'
+                                              : 'border-slate-700/50 bg-black/30 text-slate-200'">
                                     <span v-if="pd.done" aria-hidden="true">✓</span>{{ pd.name }}
                                 </span>
                             </div>

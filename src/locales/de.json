@@ -600,5 +600,7 @@
     "btn_restore_game": "Aus dem Spiel wiederherstellen",
     "settings_modified": "geändert",
     "btn_decrease": "Verringern",
-    "btn_increase": "Erhöhen"
+    "btn_increase": "Erhöhen",
+    "strategy_filter_planet": "Nach Planet filtern",
+    "strategy_filter_empty": "Keine Upgrades für diese Filter"
 }

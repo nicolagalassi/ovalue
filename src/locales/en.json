@@ -937,5 +937,7 @@
     "btn_restore_game": "Restore from game",
     "settings_modified": "edited",
     "btn_decrease": "Decrease",
-    "btn_increase": "Increase"
+    "btn_increase": "Increase",
+    "strategy_filter_planet": "Filter by planet",
+    "strategy_filter_empty": "No upgrades match these filters"
 }

@@ -227,6 +227,13 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
 ## App OValue
 
+### Aggiunto
+- **Production Planner: filtro per pianeta nella roadmap.** Controllo segmentato sotto i filtri
+  per tipo: mostra solo i blocchi che includono il pianeta scelto, evidenziato nei chip dei blocchi
+  raggruppati (la riga resta il blocco intero, perché spunta e pacchetti sono per blocco). Si
+  combina con il filtro per tipo, si salva per profilo e torna a "Tutti" a ogni nuovo calcolo; un
+  valore salvato che non corrisponde a nessun pianeta del piano vale "Tutti".
+
 ### Rimosso
 - **Piano Fusioni** tolto dalla home insieme al proxy `/fusion/` (regole in `netlify.toml`,
   Worker `worker/index.js` ora eliminato, `run_worker_first` in `wrangler.jsonc`, denylist del

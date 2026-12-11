@@ -95,8 +95,8 @@ async function sendContact() {
                 subject: `[OValue] ${t('contact_type_' + contactType.value)} — ${contactType.value}`,
                 from_name: 'OValue App',
                 replyto: contactEmail.value || undefined,
+                // Diagnostica: esattamente il testo mostrato nell'anteprima, il consenso è su quello
                 message: `Tipo: ${t('contact_type_' + contactType.value)}\n\n${contactMessage.value}`
-                    + // esattamente il testo mostrato nell'anteprima: il consenso è su quello
                     + (contactAttachDiag.value ? `\n\n${contactDiagPreview.value}` : ''),
                 email: contactEmail.value || 'noreply@ovalue.net',
                 botcheck: ''

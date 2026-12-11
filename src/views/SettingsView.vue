@@ -17,13 +17,15 @@ const {
     setPlayerName
 } = useProfiles();
 
+const buildDiagnosticReport = () => generateDiagnosticReport({
+    profiles: profiles.value,
+    activeProfileId: activeProfileId.value,
+    blockedServers: blockedServers.value,
+    knownServers: knownServers.value
+});
+
 const copyDiagnosticReport = async () => {
-    const report = generateDiagnosticReport({
-        profiles: profiles.value,
-        activeProfileId: activeProfileId.value,
-        blockedServers: blockedServers.value,
-        knownServers: knownServers.value
-    });
+    const report = buildDiagnosticReport();
     try {
         await navigator.clipboard.writeText(report);
         showToast(t('diag_report_copied'), 'success');
@@ -76,6 +78,10 @@ const contactType    = ref('bug');
 const contactMessage = ref('');
 const contactEmail   = ref('');
 const contactStatus  = ref('idle'); // idle | sending | success | error
+// Diagnostica allegata solo se l'utente la sceglie, con anteprima di quello che parte
+// (dati di gioco fuori dal browser solo con consenso esplicito — AGENTS.md §1.9).
+const contactAttachDiag = ref(false);
+const contactDiagPreview = computed(() => contactAttachDiag.value ? buildDiagnosticReport() : '');
 
 async function sendContact() {
     if (!contactMessage.value.trim()) return;
@@ -89,14 +95,16 @@ async function sendContact() {
                 subject: `[OValue] ${t('contact_type_' + contactType.value)} — ${contactType.value}`,
                 from_name: 'OValue App',
                 replyto: contactEmail.value || undefined,
-                message: `Tipo: ${t('contact_type_' + contactType.value)}\n\n${contactMessage.value}`,
+                message: `Tipo: ${t('contact_type_' + contactType.value)}\n\n${contactMessage.value}`
+                    + // esattamente il testo mostrato nell'anteprima: il consenso è su quello
+                    + (contactAttachDiag.value ? `\n\n${contactDiagPreview.value}` : ''),
                 email: contactEmail.value || 'noreply@ovalue.net',
                 botcheck: ''
             })
         });
         const data = await res.json();
         contactStatus.value = data.success ? 'success' : 'error';
-        if (data.success) { contactMessage.value = ''; contactEmail.value = ''; }
+        if (data.success) { contactMessage.value = ''; contactEmail.value = ''; contactAttachDiag.value = false; }
     } catch {
         contactStatus.value = 'error';
     }
@@ -564,7 +572,7 @@ const confirmImportOGame = () => {
     </section>
 
     <!-- ── SEGNALAZIONI ───────────────────────────────────────────────────── -->
-    <section>
+    <section id="support" class="scroll-mt-20">
       <h2 class="ov-sh mb-3" style="--tc:#fb7185">{{ t('settings_section_contact') }}</h2>
 
       <div class="ov-panel p-5 space-y-4">
@@ -605,12 +613,29 @@ const confirmImportOGame = () => {
           </textarea>
         </div>
 
+        <!-- Diagnostica allegata (opt-in, con anteprima) -->
+        <div>
+          <label class="flex items-start gap-2 cursor-pointer group">
+            <input type="checkbox" v-model="contactAttachDiag"
+                   :disabled="contactStatus === 'sending' || contactStatus === 'success'"
+                   class="w-4 h-4 mt-0.5 accent-cyan-400 rounded cursor-pointer flex-shrink-0">
+            <span>
+              <span class="block text-sm text-slate-300 group-hover:text-slate-200 transition-colors">{{ t('contact_attach_diag') }}</span>
+              <span class="block text-[11px] text-slate-400 mt-0.5">{{ t('contact_attach_diag_hint') }}</span>
+            </span>
+          </label>
+          <details v-if="contactAttachDiag" class="ov-acc mt-2">
+            <summary>{{ t('contact_attach_diag_preview') }}</summary>
+            <pre class="mt-2 max-h-64 overflow-auto text-[10px] leading-snug text-slate-400 whitespace-pre-wrap break-all bg-black/20 rounded p-2">{{ contactDiagPreview }}</pre>
+          </details>
+        </div>
+
         <!-- Footer: feedback + bottone -->
         <div class="flex items-center justify-between gap-4 flex-wrap">
           <!-- Feedback invio -->
           <div class="text-sm font-medium min-h-[1.25rem]">
             <span v-if="contactStatus === 'success'" class="text-emerald-400">{{ t('contact_success') }}</span>
-            <span v-else-if="contactStatus === 'error'" class="text-rose-400">{{ t('contact_error') }}</span>
+            <span v-else-if="contactStatus === 'error'" class="text-rose-400">{{ t('contact_error') }}<template v-if="contactAttachDiag"> {{ t('contact_error_diag') }}</template></span>
             <a v-else
                href="https://github.com/nicolagalassi/ovalue/issues" target="_blank" rel="noopener noreferrer"
                class="text-slate-400 hover:text-slate-400 text-[11px] transition-colors">

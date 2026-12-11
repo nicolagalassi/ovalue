@@ -27,6 +27,10 @@ const currentYear = new Date().getFullYear();
              class="hover:text-slate-300 transition-colors">
             {{ t('footer_wiki') }}
           </a>
+          <span class="text-slate-400" aria-hidden="true">·</span>
+          <router-link to="/settings#support" class="text-ogame-warning/80 hover:text-ogame-warning transition-colors">
+            {{ t('home_report_title') }}
+          </router-link>
         </div>
 
         <!-- Ringraziamento -->

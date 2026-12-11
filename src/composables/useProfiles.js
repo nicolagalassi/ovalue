@@ -100,7 +100,7 @@ const createDefaultShoppingList = () => ({
 export function useProfiles() {
     const { show: showToast } = useToast();
     const { t } = useLanguage();
-    const { logSync, markExporterSeen, exporterPing } = useSyncDiagnostics();
+    const { logSync, markExporterSeen, exporterPing, recordExporterSnapshot } = useSyncDiagnostics();
     const activeProfile = computed(() => profiles.value.find(p => p.id === activeProfileId.value));
 
     const loadProfiles = () => {
@@ -373,6 +373,8 @@ export function useProfiles() {
 
                 // Impostazioni di produzione, pianeti e produzione giornaliera
                 applyExportToProduction(profile.production, raw);
+                // Foto ridotta dei dati grezzi per la diagnostica (l'originale viene scartato)
+                try { recordExporterSnapshot(serverKey, raw, profile.production); } catch { /* accessorio */ }
 
                 if (raw.playerName) profile.playerName = raw.playerName;
                 profile.lastSync = Date.now();

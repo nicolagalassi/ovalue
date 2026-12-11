@@ -3,6 +3,30 @@
 Tutte le modifiche degne di nota a questo progetto sono documentate qui.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## OValue Exporter — [4.8.0]
+
+### Corretto
+- **Valori diversi fra pagina Impero e "↻ Aggiorna Dati".** Dalla 4.7.2, entro 3 minuti
+  dall'ultima chiamata accountInfo la pagina Impero ricostruiva i pianeti dal DOM, mentre ↻
+  li riscriveva da accountInfo: due fonti per lo stesso dato, e il valore cambiava a
+  seconda dell'ultima pagina aperta. Ora, se i dati vengono già da accountInfo, l'Impero li
+  tiene; il DOM resta la fonte solo per la % di un amplificatore di risorse che accountInfo
+  non dice (`ampUnknown`) e per i server senza accountInfo. Nessuna chiamata in più.
+- **Amplificatori non riconosciuti.** La tabella uuid copriva solo una parte delle varianti:
+  aggiunti dal catalogo Shop gli amplificatori di metallo (1/7/30/90 giorni, buddy) e tutti
+  gli amplificatori di risorse da 7 giorni. Prima, uno di risorse da 7 giorni arrivava senza
+  percentuale e restava il valore vecchio. Riconosciuti anche i nomi inglesi "Resource
+  Booster" e i tagli 50/60% di metallo del server di test.
+
+### Aggiunto
+- **Confronto accountInfo ↔ pagina Impero** (`empireDomCheck`): aprendo l'Impero, le
+  differenze per pianeta (miniere, crawler, amplificatori) vengono annotate senza cambiare
+  alcun valore, per la diagnostica.
+- **`planetsFrom`**: quale percorso ha scritto i pianeti (Panoramica, ↻ o Impero) e da quale
+  fonte.
+- **Link "⚑ Segnala un problema"** nel pannello, che apre il modulo di segnalazione su
+  OValue (nessun dato parte dall'exporter).
+
 ## OValue Exporter — [4.7.2]
 
 ### Modificato
@@ -228,6 +252,15 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 ## App OValue
 
 ### Aggiunto
+- **Foto dei dati dell'exporter**: per ogni server si tengono le ultime 2 versioni distinte
+  dei dati ricevuti (deduplicate per contenuto), senza nome giocatore, nomi o coordinate dei
+  pianeti. Il report diagnostico le include: per pianeta livelli, item (nome e uuid),
+  produzione OValue accanto a quella reale di OGame con lo scarto, sovraccarico dedotto e
+  differenze con la pagina Impero.
+- **"Allega diagnostica"** nel modulo Segnalazioni: casella da spuntare, con anteprima di
+  ciò che viene inviato.
+- **Link "Segnala un problema"** nell'header (desktop e menu mobile) e nel footer, verso
+  Impostazioni → Segnalazioni (`/settings#support`).
 - **Production Planner: filtro per pianeta nella roadmap.** Controllo segmentato sotto i filtri
   per tipo: mostra solo i blocchi che includono il pianeta scelto, evidenziato nei chip dei blocchi
   raggruppati (la riga resta il blocco intero, perché spunta e pacchetti sono per blocco). Si

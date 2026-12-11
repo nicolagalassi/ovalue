@@ -159,7 +159,7 @@ const toolStat = (id) => {
           <img src="/Immagini%20Ogame/ogame%20util.ico" alt="" aria-hidden="true" class="h-4 w-4 object-contain" />
           {{ t('card_ou_title') }}&nbsp;↗&#xFE0E;
         </a>
-        <router-link to="/settings" class="ov-btn ov-btn-ghost ov-btn-sm">{{ t('home_report_title') }}</router-link>
+        <router-link to="/settings#support" class="ov-btn ov-btn-ghost ov-btn-sm">{{ t('home_report_title') }}</router-link>
         <a href="https://ko-fi.com/galax95" target="_blank" rel="noopener noreferrer" class="ov-btn ov-btn-tint ov-btn-sm"
            style="--tc: #fbbf24" :title="t('support_banner_text')">{{ t('support_banner_link') }}&nbsp;↗&#xFE0E;</a>
       </div>

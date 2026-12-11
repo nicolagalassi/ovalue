@@ -232,6 +232,16 @@ const navLinks = TOOLS;
           </svg>
         </a>
 
+        <!-- Segnala un problema: porta al modulo in Impostazioni (con diagnostica opzionale) -->
+        <router-link
+          to="/settings#support"
+          class="hidden lg:flex hdr-btn lg:w-8 lg:h-8 items-center justify-center rounded-md transition-colors duration-150 bg-transparent border-ogame-line text-slate-400 hover:border-ogame-warning/50 hover:text-ogame-warning"
+          :aria-label="t('home_report_title')"
+          :title="t('home_report_title')"
+        >
+          <svg class="w-3.5 h-3.5" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V4m0 0h11l-1.5 4L15 12H4"/></svg>
+        </router-link>
+
         <!-- Settings (desktop only: su mobile la barra è piena, è nel menu a tendina) -->
         <router-link
           to="/settings"
@@ -279,6 +289,12 @@ const navLinks = TOOLS;
                  :class="$route.path === '/settings' ? 'text-slate-200 bg-white/[0.06]' : 'text-slate-400 active:bg-white/[0.05]'">
                 <svg class="w-4 h-4 flex-shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
                 {{ t('settings_title') }}
+              </router-link>
+              <router-link to="/settings#support"
+                 @click="isMobileMenuOpen = false"
+                 class="flex items-center gap-3 px-4 py-3.5 rounded-lg transition-colors text-sm font-semibold text-slate-400 active:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20">
+                <svg class="w-4 h-4 flex-shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V4m0 0h11l-1.5 4L15 12H4"/></svg>
+                {{ t('home_report_title') }}
               </router-link>
               <a :href="EXPORTER_INSTALL_URL" target="_blank" rel="noopener noreferrer"
                  @click="isMobileMenuOpen = false"

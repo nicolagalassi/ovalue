@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OValue Exporter
 // @namespace    https://greasyfork.org/it/users/1546037-nicolagalassi
-// @version      4.7.2
+// @version      4.8.0
 // @description  Raccoglie i dati dell'impero, li sincronizza con OValue e mostra la produzione di metallo 24h con simulatore di classe (Production Core)
 // @author       OValue
 // @license      MIT
@@ -201,7 +201,7 @@
             hintMissingLf: 'Clicca su ciascun pianeta per registrare la specie.',
             export: '⬇ Esporta Dati OValue', reset: '🗑 Svuota Cache Universo', close: '✕',
             refresh: '↻ Aggiorna Dati',
-            refreshing: '↻ Aggiornamento…', openOValue: '↗ Apri OValue',
+            refreshing: '↻ Aggiornamento…', openOValue: '↗ Apri OValue', report: '⚑ Segnala un problema',
             prod24h: 'Metallo / 24h',
             prodSim: 'simulato',
             prodVsCurrent: 'vs attuale',
@@ -236,7 +236,7 @@
             hintMissingPlanets: url => `Visit the <a class="ov_empire_link" href="${url}" target="_blank">Empire page</a> to collect them.`,
             hintMissingLf: 'Click each planet to register its species.',
             export: '⬇ Export OValue Data', reset: '🗑 Clear Universe Cache', close: '✕',
-            refresh: '↻ Refresh Data', refreshing: '↻ Refreshing…', openOValue: '↗ Open OValue',
+            refresh: '↻ Refresh Data', refreshing: '↻ Refreshing…', openOValue: '↗ Open OValue', report: '⚑ Report a problem',
             prod24h: 'Metal / 24h',
             prodSim: 'simulated',
             prodVsCurrent: 'vs current',
@@ -271,7 +271,7 @@
             hintMissingPlanets: url => `Besuche die <a class="ov_empire_link" href="${url}" target="_blank">Imperium-Seite</a> um sie zu lesen.`,
             hintMissingLf: 'Klicke jeden Planeten an, um seine Spezies zu registrieren.',
             export: '⬇ OValue-Daten exportieren', reset: '🗑 Universum-Cache leeren', close: '✕',
-            refresh: '↻ Daten aktualisieren', refreshing: '↻ Wird geladen…', openOValue: '↗ OValue öffnen',
+            refresh: '↻ Daten aktualisieren', refreshing: '↻ Wird geladen…', openOValue: '↗ OValue öffnen', report: '⚑ Problem melden',
             prod24h: 'Metall / 24h',
             prodSim: 'simuliert',
             prodVsCurrent: 'vs aktuell',
@@ -306,7 +306,7 @@
             hintMissingPlanets: url => `Visitez la <a class="ov_empire_link" href="${url}" target="_blank">page Empire</a> pour les collecter.`,
             hintMissingLf: 'Cliquez sur chaque planète pour enregistrer son espèce.',
             export: '⬇ Exporter les données OValue', reset: '🗑 Vider le cache univers', close: '✕',
-            refresh: '↻ Actualiser les données', refreshing: '↻ Chargement…', openOValue: '↗ Ouvrir OValue',
+            refresh: '↻ Actualiser les données', refreshing: '↻ Chargement…', openOValue: '↗ Ouvrir OValue', report: '⚑ Signaler un problème',
             prod24h: 'Métal / 24h',
             prodSim: 'simulé',
             prodVsCurrent: 'vs actuelle',
@@ -905,6 +905,13 @@
             /(?:Gold)\s+(?:Metal|Metall)/i.test(n))                                  lvl = Math.max(lvl, 30);
         if (/(?:metallo?|m[eé]tal|Metall)\s+(?:Platino|Platinum|Platin|Platine)\b/i.test(n) ||
             /(?:Platinum)\s+(?:Metal|Metall)/i.test(n))                              lvl = Math.max(lvl, 40);
+        // Tagli senza nome di metallo prezioso, con la percentuale nel nome
+        // ("Metal Booster 50% (3 days)", server di test build r12).
+        if (!lvl) {
+            const m = n.match(/(?:metall?o?|m[eé]tal)[^\d%]*(\d+)\s*%/i);
+            const pct = m ? parseInt(m[1]) : 0;
+            if (pct > 0 && pct <= 100) lvl = pct;
+        }
         return lvl;
     }
 
@@ -918,7 +925,7 @@
     function resourceAmpPct(t) {
         const n = itemName(t);
         if (!n || EXPEDITION_ITEM_RE.test(n)) return 0;
-        const amp = n.match(/(?:Amplificatore(?:\s+di)?\s+risorse|Resource\s+Amplifier|Ressourcenverst[äa]rker|Amplificateur\s+de\s+ressources)[^\d]*(\d+)\s*%/i);
+        const amp = n.match(/(?:Amplificatore(?:\s+di)?\s+risorse|Resource\s+(?:Amplifier|Booster)|Ressourcenverst[äa]rker|Amplificateur\s+de\s+ressources)[^\d]*(\d+)\s*%/i);
         const pct = amp ? parseInt(amp[1]) : 0;
         return (pct > 0 && pct <= 100) ? pct : 0;
     }
@@ -929,11 +936,30 @@
     // amplificatore ha più uuid. Serve soprattutto per l'amplificatore di risorse:
     // accountInfo lo chiama "Amplificatore di risorse (#amount# %) Bronzo", senza la
     // percentuale, che si ricava solo da qui.
-    // Fonte: Shop IT + buff accountInfo, novembre 2026. Un uuid assente ricade sul nome;
-    // `buffNames` nell'export mostra gli uuid nuovi da aggiungere.
+    // Fonte: Shop IT + buff accountInfo (novembre 2026) e catalogo item dello Shop
+    // (build s808, dicembre 2026), che ha più uuid per lo stesso item (varianti 1g/7g/
+    // 30g/90g, buddy, eventi). Un uuid assente ricade sul nome; `buffNames` nell'export
+    // mostra gli uuid nuovi da aggiungere.
     const AMP_BY_UUID = {
         // Amplificatore di metallo → item (10/20/30/40)
         'de922af379061263a56d7204d1c395cefcfb7d75': ['metal', 10],
+        'edba0cd47829a8ca25bfe22d8dba4dd22a3d3223': ['metal', 10],
+        '8a469c50ed10b78eaf872ea766ca66495da31a17': ['metal', 10],
+        'aa8d69b5eef76d250255e9f82108a5d76462d4eb': ['metal', 10],
+        '9ce31395cbd1e60d29e0770b9e20c6eb6053a344': ['metal', 10],
+        'c3c5983fdc4e44fbd97c03f1d2e5aa8842bad12f': ['metal', 10],
+        'b956c46faa8e4e5d8775701c69dbfbf53309b279': ['metal', 10],   // 1 giorno, punti amico
+        'b1ce85c1e70c6cb3ea1ed6974fe4140638ceb6d2': ['metal', 20],
+        'f6dc16cef5cf29a9a29703f1ae203c9137e7c000': ['metal', 20],
+        '182d43d43592c2325a242a3182cc95486cd6b76e': ['metal', 20],
+        '13f3d11b15d8b84208d92e570e93d8595085ec5f': ['metal', 30],
+        'b451cd4884ce50b95156bceb29737df04c783308': ['metal', 30],
+        'a31648d2fbaa981f8756fa27e92322371a594e8d': ['metal', 40],
+        // 50% e 60% (3 e 7 giorni): per ora solo sul server di test (build r12)
+        '4d2a9839deeb1a1595eb97b8e35f4cb1c1f5ef22': ['metal', 50],
+        '8041d2ea7f806c53ac21e7efc5763a09373e3871': ['metal', 50],
+        '4f883dd61bb3340f8245d6a9da6dc50815430bc6': ['metal', 60],
+        '0c4134dedb4375c05968666e46e528d4a339cecb': ['metal', 60],
         'ba85cc2b8a5d986bbfba6954e2164ef71af95d4a': ['metal', 20],
         '6f44dcd2bd84875527abba69158b4e976c308bbc': ['metal', 20],
         '742743b3b0ae1f0b8a1e01921042810b58f12f39': ['metal', 20],
@@ -947,6 +973,25 @@
         '0fe8a0ef6f1b9a1b080c0a63fd683933fbc361d2': ['metal', 40],
         'f987d3c403a49959b267f18f137a19c879d3f020': ['metal', 40],
         // Amplificatore di risorse (produzione pianeta) → itemCustom (%)
+        // 7 giorni
+        'bcb20e54eb10a87ba790afeaab17b83535f4d61d': ['resource', 15],
+        'd0d2170c7aaf21307de7eeada3b80fe3cf3c651e': ['resource', 15],
+        'f9d1b87629cce6b6facaa7e8cb7eeee496a9e081': ['resource', 20],
+        'fb789353aaf19ff8a9dd2647e443793d44e776fc': ['resource', 20],
+        '921d52e3c3fbfaec9962a0c58978c8549b75efe4': ['resource', 25],
+        '93a105a1653413d2085830d994ddb3dcebd49e31': ['resource', 25],
+        '7c3a3f09ec8e319e23755a2d9af8d46f8be9e5f3': ['resource', 30],
+        'babda88faa3befeb7d63660b0302b8a836885d33': ['resource', 40],
+        'f1467a91383ab72ca364f78f0009bb661bcb3eaa': ['resource', 40],
+        // Server di test (build r12): 10%/20% da 3 e 7 giorni, e i due "ALLBOOST" col
+        // nome non ancora tradotto (LOCA_PREMIUM_ITEM_ALLBOOST20/40), che il nome
+        // non riconoscerebbe.
+        '7523e903eaa24a47209268c8312e49f48844291f': ['resource', 10],
+        '0b5495f7909a95a6ffcce5fca99a541f8251a16e': ['resource', 10],
+        '888f6c03930c049b6e2b33cea5e3f2f3d9386eff': ['resource', 20],
+        '794a6b92c254d0b50b4fb1fbc43c151d0a874f31': ['resource', 20],
+        'd15eb1d93c938ac20a453e6362752b91572f8c4d': ['resource', 40],
+        // 30 e 90 giorni
         '302b246f44585109ca5b3ed94178707d7d4c32c0': ['resource', 15],
         '828c11637d6177cf7369dddeffa63521d9f05c8c': ['resource', 15],
         'beff9da8ce9ed2a03f73fb412347ef02adf4e9f4': ['resource', 20],
@@ -967,7 +1012,7 @@
     function isResourceAmpName(t) {
         const n = itemName(t);
         return !!n && !EXPEDITION_ITEM_RE.test(n) &&
-            /Amplificatore(?:\s+di)?\s+risorse|Resource\s+Amplifier|Ressourcenverst[äa]rker|Amplificateur\s+de\s+ressources/i.test(n);
+            /Amplificatore(?:\s+di)?\s+risorse|Resource\s+(?:Amplifier|Booster)|Ressourcenverst[äa]rker|Amplificateur\s+de\s+ressources/i.test(n);
     }
 
     // Estrae dall'array `buffs` di un pianeta accountInfo (v13) gli unici item che
@@ -1206,7 +1251,8 @@
     // Costruisce/aggiorna d.planets dalla sidebar + dati API.
     // Usato quando non siamo sulla pagina Impero (nessun DOM .planet disponibile).
     // Preserva i dati già raccolti (items, lifeformLevel, overload) se esistenti.
-    function applyAPIToPlanets(apiPlanets) {
+    // via: 'overview' (caricamento Panoramica) | 'refresh' (pulsante ↻), solo diagnostica.
+    function applyAPIToPlanets(apiPlanets, via = 'overview') {
         const sidebar = getSidebarPlanets();
         if (!sidebar.length) return false;
 
@@ -1222,6 +1268,7 @@
 
             let lfResearch = existing.lfResearch || {}, lfBuildings = existing.lfBuildings || {};
             let item = existing.item || 0, itemCustom = existing.itemCustom || 0;
+            let ampUnknown = existing.ampUnknown || false;
             if (ap) {
                 ({ lfResearch, lfBuildings } = parseLfFromApi(ap));
                 // Salva razza dall'API se non già catturata via DOM
@@ -1234,7 +1281,9 @@
                 const amps = buffsAmplifiers(ap, sp.id);
                 if (amps) {
                     item = amps.item;
-                    if (amps.itemCustom !== null) itemCustom = amps.itemCustom;
+                    // % ignota: resta il valore noto, letto dalla pagina Impero (vedi collectEmpire)
+                    ampUnknown = amps.itemCustom === null;
+                    if (!ampUnknown) itemCustom = amps.itemCustom;
                 }
             }
 
@@ -1248,7 +1297,7 @@
                 crawlers:  ap ? (ap['217'] || 0) : (existing.crawlers  || 0),
                 human:     ap ? (ap['11106'] || 0) : (existing.human   || 0),
                 magma:     ap ? (ap['12106'] || 0) : (existing.magma   || 0),
-                item, itemCustom,
+                item, itemCustom, ampUnknown,
                 overload: (d.crawlerFactorByPlanet && d.crawlerFactorByPlanet[sp.id] !== undefined)
                           ? d.crawlerFactorByPlanet[sp.id] > 100 : (existing.overload || false),
                 lifeformLevel: existing.lifeformLevel || 0,
@@ -1263,6 +1312,7 @@
 
         d.empire_collected = true;
         d.empire_api = true;
+        d.planetsFrom = { via, source: 'api', at: Date.now() };
         inferOverloadFromProduction();
         return true;
     }
@@ -1285,7 +1335,7 @@
         try {
             const apiPlanets = await fetchApiPlanetsThrottled(force);
             if (!apiPlanets?.length) return;
-            applyAPIToPlanets(apiPlanets);
+            applyAPIToPlanets(apiPlanets, force ? 'refresh' : 'overview');
             save();
             updatePanel();
         } catch (e) {
@@ -1297,8 +1347,8 @@
         let apiPlanets = [];
         try {
             // accountInfo (v13) → fallback empire; in forma flat, così il merge DOM sotto resta invariato.
-            // Entro 3 minuti dall'ultima chiamata non si richiama: la pagina Impero ha già nel DOM
-            // tutti i livelli, e sovraccarico/plasma restano quelli letti dall'ultima risposta.
+            // Entro 3 minuti dall'ultima chiamata non si richiama (AGENTS.md §4.1): restano i
+            // valori di quella risposta (vedi `useStored` sotto).
             const fetched = await fetchApiPlanetsThrottled();
             if (fetched) {
                 apiPlanets = fetched;
@@ -1398,6 +1448,21 @@
             return 0;
         };
 
+        // Chiamata saltata per il throttle ma dati già presi da accountInfo (≤3 min fa):
+        // si tengono quelli. Prima la pagina Impero li ricostruiva dal DOM e "↻ Aggiorna
+        // Dati" li riscriveva da accountInfo: due fonti per lo stesso dato, e il valore
+        // mostrato cambiava a seconda dell'ultima pagina aperta.
+        // Il DOM (pagina aperta dall'utente, nessuna rete) resta la fonte per ciò che
+        // accountInfo non dice — % di un amplificatore di risorse sconosciuto — e serve da
+        // controllo: le differenze col DOM finiscono in d.empireDomCheck (diagnostica).
+        const useStored = !apiPlanets.length && d.empire_source === 'accountInfo' && d.empire_api
+                          && Array.isArray(d.planets) && d.planets.length > 0;
+        const storedById = {};
+        if (useStored) d.planets.forEach(sp => { if (sp.id != null) storedById[sp.id] = sp; });
+        const DOM_CHECK_FIELDS = ['metal', 'crystal', 'deuterium', 'crawlers', 'human', 'magma', 'item', 'itemCustom'];
+        const domCheck = {};
+        const origins = new Set();
+
         const planets = [];
         document.querySelectorAll('.planet:not(.summary)').forEach(p => {
             const coordsRaw = p.querySelector('.coords')?.textContent.trim() || '';
@@ -1446,36 +1511,68 @@
                 }
             }
 
-            // Miniere e crawler: API → DOM
-            const metal     = ap ? (ap['1']   || 0) : lvl(p, 'supply', '1');
-            const crystal   = ap ? (ap['2']   || 0) : lvl(p, 'supply', '2');
-            const deuterium = ap ? (ap['3']   || 0) : lvl(p, 'supply', '3');
-            const crawlers  = ap ? (ap['217'] || 0) : lvl(p, 'ships', '217');
-            const human     = ap ? (ap['11106'] || 0) : lvl(p, 'lifeform1buildings', '11106');
-            const magma     = ap ? (ap['12106'] || 0) : lvl(p, 'lifeform2buildings', '12106');
+            // Lettura DOM del pianeta: fonte se accountInfo non c'è, controllo se c'è
+            const dom = {
+                metal:     lvl(p, 'supply', '1'),
+                crystal:   lvl(p, 'supply', '2'),
+                deuterium: lvl(p, 'supply', '3'),
+                crawlers:  lvl(p, 'ships', '217'),
+                human:     lvl(p, 'lifeform1buildings', '11106'),
+                magma:     lvl(p, 'lifeform2buildings', '12106'),
+                item: domItem, itemCustom: domItemCustom
+            };
+            const name = p.querySelector('.planetname')?.textContent.trim() || '';
+            const overload = (planetId != null && d.crawlerFactorByPlanet && d.crawlerFactorByPlanet[planetId] !== undefined)
+                             ? d.crawlerFactorByPlanet[planetId] > 100 : false;
+            const lifeformLevel = getLifeformLevel(planetId, lifeformName);
+            const stored = useStored && planetId != null ? storedById[planetId] : null;
 
-            // LF ricerche + edifici amplificatori: API (helper condiviso) → DOM fallback
-            let lfResearch, lfBuildings;
-            if (ap) {
-                ({ lfResearch, lfBuildings } = parseLfFromApi(ap));
+            let planet;
+            if (stored) {
+                // Valori di accountInfo già salvati; dal DOM solo la % di un amplificatore
+                // di risorse che accountInfo non sa leggere (ampUnknown)
+                origins.add('stored');
+                planet = {
+                    ...stored, name, coords, pos,
+                    lifeform: lifeformName || stored.lifeform || null,
+                    // DOM a 0 (tooltip assente/illeggibile): resta il valore già noto
+                    itemCustom: stored.ampUnknown && dom.itemCustom ? dom.itemCustom : stored.itemCustom,
+                    overload, lifeformLevel: lifeformLevel || stored.lifeformLevel || 0
+                };
+            } else if (ap) {
+                origins.add('api');
+                const { lfResearch, lfBuildings } = parseLfFromApi(ap);
+                planet = {
+                    id: planetId, name, coords, pos, lifeform: lifeformName,
+                    metal: ap['1'] || 0, crystal: ap['2'] || 0, deuterium: ap['3'] || 0,
+                    crawlers: ap['217'] || 0, human: ap['11106'] || 0, magma: ap['12106'] || 0,
+                    item, itemCustom, ampUnknown: !!(amps && amps.itemCustom === null),
+                    overload, lifeformLevel, lfResearch, lfBuildings
+                };
             } else {
-                lfResearch  = extractLfResearchLevels(p);
-                lfBuildings = extractAmpBuildings(p);
+                // Server senza accountInfo (o pianeta assente dalla risposta): solo DOM
+                origins.add('dom');
+                planet = {
+                    id: planetId, name, coords, pos, lifeform: lifeformName,
+                    ...dom, ampUnknown: false,
+                    overload, lifeformLevel,
+                    lfResearch: extractLfResearchLevels(p), lfBuildings: extractAmpBuildings(p)
+                };
             }
-
-            planets.push({
-                id: planetId, name: p.querySelector('.planetname')?.textContent.trim() || '',
-                coords, pos,
-                lifeform: lifeformName,
-                metal, crystal, deuterium, human, magma, crawlers,
-                item, itemCustom,
-                overload: (planetId != null && d.crawlerFactorByPlanet && d.crawlerFactorByPlanet[planetId] !== undefined)
-                          ? d.crawlerFactorByPlanet[planetId] > 100 : false,
-                lifeformLevel: getLifeformLevel(planetId, lifeformName),
-                lfResearch, lfBuildings
-            });
+            if ((stored || ap) && planetId != null) {
+                const diff = {};
+                DOM_CHECK_FIELDS.forEach(f => {
+                    if ((planet[f] || 0) !== dom[f]) diff[f] = { accountInfo: planet[f] || 0, empire: dom[f] };
+                });
+                if (Object.keys(diff).length) domCheck[planetId] = diff;
+            }
+            planets.push(planet);
         });
         d.planets = planets;
+        d.planetsFrom = { via: 'empire', source: origins.size === 1 ? [...origins][0] : 'mixed', at: Date.now() };
+        // Confronto accountInfo ↔ pagina Impero (solo diagnostica: non cambia nessun valore)
+        d.empireDomCheck = (origins.has('api') || origins.has('stored'))
+            ? { at: Date.now(), planets: domCheck } : null;
         // Solo con una risposta API fresca: realMetal e livelli devono venire dalla stessa lettura
         if (apiPlanets.length) inferOverloadFromProduction();
 
@@ -1907,11 +2004,13 @@
             text-transform:uppercase; letter-spacing:.1em;
             font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
         .ov_item_name { max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        #ov_open_app, #ov_refresh, #ov_export, #ov_reset { display:block; box-sizing:border-box; text-decoration:none; width:100%; padding:7px 0;
+        #ov_open_app, #ov_report, #ov_refresh, #ov_export, #ov_reset { display:block; box-sizing:border-box; text-decoration:none; width:100%; padding:7px 0;
             border-radius:8px; font-size:11px; font-family:inherit; font-weight:600;
             text-align:center; cursor:pointer; transition:background 150ms,border-color 150ms; }
         #ov_open_app { background:rgba(0,255,157,.08); border:1px solid rgba(0,255,157,.2); color:#00ff9d; font-weight:700; }
         #ov_open_app:hover { background:rgba(0,255,157,.15); border-color:rgba(0,255,157,.35); }
+        #ov_report { background:rgba(255,184,0,.07); border:1px solid rgba(255,184,0,.18); color:#ffb800; }
+        #ov_report:hover { background:rgba(255,184,0,.13); border-color:rgba(255,184,0,.3); }
         #ov_refresh { background:rgba(56,189,248,.07); border:1px solid rgba(56,189,248,.15); color:#38bdf8; }
         #ov_refresh:hover { background:rgba(56,189,248,.13); border-color:rgba(56,189,248,.25); }
         #ov_refresh:disabled { opacity:.4; cursor:not-allowed; }
@@ -2014,6 +2113,10 @@
             </div>
             <div id="ov_footer">
                 <a id="ov_open_app" href="https://ovalue.net/" target="_blank" rel="noopener noreferrer">${L.openOValue}</a>
+                <!-- Solo un link: il modulo di segnalazione (con diagnostica opzionale) sta su
+                     ovalue.net, che aprendosi riceve anche i dati aggiornati dall'exporter.
+                     Nessun dato parte da qui (AGENTS.md §1.9). -->
+                <a id="ov_report" href="https://ovalue.net/settings#support" target="_blank" rel="noopener noreferrer">${L.report}</a>
                 <button id="ov_refresh">${L.refresh}</button>
                 <button id="ov_export">${L.export}</button>
                 <button id="ov_reset">${L.reset}</button>

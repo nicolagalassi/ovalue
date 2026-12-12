@@ -16,7 +16,8 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   aggiunti dal catalogo Shop gli amplificatori di metallo (1/7/30/90 giorni, buddy) e tutti
   gli amplificatori di risorse da 7 giorni. Prima, uno di risorse da 7 giorni arrivava senza
   percentuale e restava il valore vecchio. Riconosciuti anche i nomi inglesi "Resource
-  Booster" e i tagli 50/60% di metallo del server di test.
+  Booster" e i tagli 50/60% di metallo del server di test. Grazie a **yssarile.cz** per il
+  catalogo aggiornato degli oggetti dello Shop, da cui vengono gli uuid nuovi.
 
 ### Aggiunto
 - **Confronto accountInfo ↔ pagina Impero** (`empireDomCheck`): aprendo l'Impero, le

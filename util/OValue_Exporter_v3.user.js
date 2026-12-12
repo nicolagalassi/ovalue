@@ -937,7 +937,7 @@
     // accountInfo lo chiama "Amplificatore di risorse (#amount# %) Bronzo", senza la
     // percentuale, che si ricava solo da qui.
     // Fonte: Shop IT + buff accountInfo (novembre 2026) e catalogo item dello Shop
-    // (build s808, dicembre 2026), che ha più uuid per lo stesso item (varianti 1g/7g/
+    // (build s808, dicembre 2026, grazie a yssarile.cz), che ha più uuid per lo stesso item (varianti 1g/7g/
     // 30g/90g, buddy, eventi). Un uuid assente ricade sul nome; `buffNames` nell'export
     // mostra gli uuid nuovi da aggiungere.
     const AMP_BY_UUID = {

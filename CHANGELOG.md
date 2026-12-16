@@ -253,6 +253,19 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 ## App OValue
 
 ### Aggiunto
+- **Shopping List: categoria "Anomalie e Orion"** con i 16 item del Project Orion presi dallo
+  Shop live, ognuno in tre durate (7/30/90 giorni) e con la propria immagine:
+  - Potenziatore risorse Orion, dal +10% al +40%;
+  - Potenziatore navi Orion, dal +10% al +40%;
+  - Computer delle anomalie (100–140%);
+  - Produzione di litio x2.
+
+  Per gli eventi Sconto Item e Item Platino si comportano come gli item spedizione
+  corrispondenti, che hanno gli stessi prezzi. È un'ipotesi da confermare al primo evento.
+- **Shopping List: le categorie filtrano il catalogo.** Cliccando una categoria (barra laterale
+  o chip su mobile) si vede solo quella; la nuova voce "Tutte" riporta il catalogo completo.
+  Prima la categoria faceva solo scorrere la pagina alla sezione. Se la categoria filtrata
+  sparisce (es. Costruzioni quando si cambia evento), il filtro torna su "Tutte".
 - **Foto dei dati dell'exporter**: per ogni server si tengono le ultime 2 versioni distinte
   dei dati ricevuti (deduplicate per contenuto), senza nome giocatore, nomi o coordinate dei
   pianeti. Il report diagnostico le include: per pianeta livelli, item (nome e uuid),
@@ -275,6 +288,11 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   solo asset statici.
 
 ### Corretto
+- **Shopping List: nomi degli item non più troncati.** Il badge dell'evento attivo occupava la
+  riga del titolo e la percentuale in coda al nome spariva (es. "Amplif. risorse spedizioni
+  (40%)"). Ora il badge sta sotto il nome, il titolo arriva a 3 righe (i nomi tedeschi vanno a
+  capo solo sul trattino) e nelle righe delle fasce il suffisso (+9, 60min) sta sotto il nome
+  della fascia. Verificato in IT/EN/DE/FR, da 390 a 1920 px.
 - **Nuova versione caricata al primo refresh**: `src/main.js` registra il service worker con
   `registerSW({ immediate: true })`, che ricarica la pagina quando il nuovo SW prende il controllo.
   Prima la pagina restava sulla grafica vecchia fino a un secondo refresh.

@@ -3,13 +3,15 @@
 import { SHOP_ITEMS } from './ogame_db';
 
 // Nuovi item (amplificatori risorse/spedizioni, computer spedizioni, offerte
-// mercante) resi idonei agli sconti item e "item platino" a
+// mercante, item anomalie/Orion) resi idonei agli sconti item e "item platino" a
 // prescindere da categoria/tier — usato sia per l'idoneità sia per il fattore
-// di sconto, così le due funzioni restano coerenti.
+// di sconto, così le due funzioni restano coerenti. Gli item Orion seguono i
+// gemelli spedizione (stessi prezzi): ipotesi finché un evento non la smentisce.
 export const DISCOUNTABLE_NEW_ITEM = (itemKey) =>
     /^res_amp_/.test(itemKey) ||
     /^exp_res_amp_/.test(itemKey) ||
     itemKey === 'exp_computer' ||
+    /^orion_/.test(itemKey) ||
     /^scrap_offer_/.test(itemKey);
 
 // Evento Item Platino: lo sconto è scalare per tier — platino 20%, oro 15%,

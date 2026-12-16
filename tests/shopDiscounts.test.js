@@ -30,3 +30,23 @@ describe('eventi shop a percentuale', () => {
         expect(eventLabel(t, 'platinum')).toBe('Platino');
     });
 });
+
+// Item anomalie/Orion: stesse regole dei gemelli spedizione (exp_res_amp_*, exp_computer).
+describe('item anomalie e Orion', () => {
+    it('presi dallo Shop con durate 7d/30d/90d', async () => {
+        const { SHOP_ITEMS } = await import('../src/data/ogame_db');
+        const orion = Object.entries(SHOP_ITEMS.items).filter(([, v]) => v.cat === 'orion');
+        expect(orion).toHaveLength(16);
+        for (const [, v] of orion) expect(Object.keys(v.costs.none)).toEqual(['7d', '30d', '90d']);
+        expect(SHOP_ITEMS.items.orion_res_amp_10.costs).toEqual(SHOP_ITEMS.items.exp_res_amp_10.costs);
+        expect(SHOP_ITEMS.items.orion_computer.costs).toEqual(SHOP_ITEMS.items.exp_computer.costs);
+    });
+
+    it('sconto item e Item Platino come gli item spedizione, nessun effetto evento Booster', () => {
+        for (const k of ['orion_res_amp_40', 'orion_ship_amp_10', 'orion_computer', 'orion_lithium']) {
+            expect(getEventDiscountFactor(k, 'none', '30d', 'discount_20')).toBeCloseTo(0.8, 10);
+            expect(getEventDiscountFactor(k, 'none', '30d', 'platinum')).toBeCloseTo(0.8, 10);
+            expect(getEventDiscountFactor(k, 'none', '90d', 'boosters')).toBe(1);
+        }
+    });
+});

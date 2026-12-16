@@ -2,7 +2,7 @@
 import { usePurchaseSettings } from '../composables/usePurchaseSettings';
 import PageHead from '../components/PageHead.vue';
 import { formatInt } from '../composables/useOgameFormulas';
-import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
 import { useOverlay } from '../composables/useOverlay';
@@ -70,6 +70,22 @@ const SHOP_ITEM_IMAGES = {
     exp_res_amp_35: 'expe35.png',
     exp_res_amp_40: 'expe40.png',
     exp_computer: 'computer.png',
+    orion_res_amp_10: 'orion_res10.jpg',
+    orion_res_amp_15: 'orion_res15.jpg',
+    orion_res_amp_20: 'orion_res20.jpg',
+    orion_res_amp_25: 'orion_res25.jpg',
+    orion_res_amp_30: 'orion_res30.jpg',
+    orion_res_amp_35: 'orion_res35.jpg',
+    orion_res_amp_40: 'orion_res40.jpg',
+    orion_ship_amp_10: 'orion_navi10.jpg',
+    orion_ship_amp_15: 'orion_navi15.jpg',
+    orion_ship_amp_20: 'orion_navi20.jpg',
+    orion_ship_amp_25: 'orion_navi25.jpg',
+    orion_ship_amp_30: 'orion_navi30.jpg',
+    orion_ship_amp_35: 'orion_navi35.jpg',
+    orion_ship_amp_40: 'orion_navi40.jpg',
+    orion_computer: 'orion_computer.jpg',
+    orion_lithium: 'orion_litio.jpg',
     scrap_offer_77: 'scrap77.jpg',
     scrap_offer_79: 'scrap79.jpg',
     scrap_offer_81: 'scrap81.jpg',
@@ -94,7 +110,8 @@ const cartDrawerOpen = ref(false);
 const clearCartConfirmOpen = ref(false);
 useOverlay(cartDrawerOpen);
 useOverlay(clearCartConfirmOpen);
-const activeCategory = ref(SHOP_ITEMS.categories[0].id);
+// Filtro categoria: 'all' mostra tutto il catalogo, altrimenti solo quella categoria.
+const categoryFilter = ref('all');
 const activeDiscountEvent = ref('none');
 const isMounted = ref(false);
 const lastAddedId = ref(null);
@@ -153,37 +170,15 @@ watch([shopCart, activeDiscountEvent], () => {
     }
 }, { deep: true });
 
-// Sidebar / Scroll logic
-const scrollToCategory = (catId) => {
-    activeCategory.value = catId;
-    const el = document.getElementById(`cat-section-${catId}`);
-    if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY - 80;
-        window.scrollTo({ top, behavior: 'smooth' });
-    }
-};
-
-let observer = null;
-const setupObserver = () => {
-    if (observer) observer.disconnect();
-    observer = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
-            if (e.isIntersecting) activeCategory.value = e.target.id.replace('cat-section-', '');
-        });
-    }, { rootMargin: '-60px 0px -70% 0px', threshold: 0 });
-
-    visibleCategories.value.forEach(cat => {
-        const el = document.getElementById(`cat-section-${cat.id}`);
-        if (el) observer.observe(el);
-    });
+// Sidebar: la categoria scelta filtra il catalogo e lo riporta in cima.
+const selectCategory = (catId) => {
+    categoryFilter.value = catId;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 onMounted(() => {
     isMounted.value = true;
-    nextTick(setupObserver);
 });
-
-watch(activeDiscountEvent, () => nextTick(setupObserver));
 
 // ───── Eventi sconto ──────────────────────────────────────────────────────
 // Icone vettoriali coerenti (outline 24×24) al posto delle emoji di
@@ -292,6 +287,11 @@ const visibleCategories = computed(() =>
     })
 );
 
+// Una categoria può sparire (es. Costruzioni fuori dall'evento): il filtro torna su "Tutte".
+watch(visibleCategories, (cats) => {
+    if (categoryFilter.value !== 'all' && !cats.some(c => c.id === categoryFilter.value)) categoryFilter.value = 'all';
+});
+
 const fullCatalog = computed(() => {
     return visibleCategories.value.map(cat => {
         let blocks = [];
@@ -317,6 +317,13 @@ const fullCatalog = computed(() => {
             if (activeDiscountEvent.value === 'expedition') {
                 blocks.unshift({ blockKey: 'exp-delay', titleKey: 'shop_expedition_sub_delay', items: ['exp_delay_50','exp_delay_75','exp_delay_100'].map(pair) });
             }
+        } else if (cat.id === 'orion') {
+            const pcts = [10, 15, 20, 25, 30, 35, 40];
+            blocks = [
+                { blockKey: 'orion-resamp', titleKey: 'shop_orion_sub_resamp', items: pcts.map(p => pair(`orion_res_amp_${p}`)) },
+                { blockKey: 'orion-shipamp', titleKey: 'shop_orion_sub_shipamp', items: pcts.map(p => pair(`orion_ship_amp_${p}`)) },
+                { blockKey: 'orion-other', titleKey: 'shop_orion_sub_other', items: ['orion_computer', 'orion_lithium'].map(pair) },
+            ];
         } else {
             const flat = {};
             for (const [k, v] of Object.entries(SHOP_ITEMS.items)) if (v.cat === cat.id) flat[k] = v;
@@ -338,6 +345,15 @@ const fullCatalog = computed(() => {
         return { id: cat.id, name: cat.name, blocks };
     });
 });
+
+// Catalogo mostrato: tutto o la sola categoria filtrata. Conteggi e pallini
+// evento restano calcolati su fullCatalog, così la nav segnala anche le
+// categorie nascoste dal filtro.
+const displayedCatalog = computed(() =>
+    categoryFilter.value === 'all'
+        ? fullCatalog.value
+        : fullCatalog.value.filter(cat => cat.id === categoryFilter.value)
+);
 
 // ───── Evidenza evento: conteggi e dimming ────────────────────────────────
 // Numero di item correlati all'evento attivo (per il banner) e mappa delle
@@ -576,12 +592,17 @@ const getSwipeStyle = (idx) => {
         <div class="sidebar-section">
           <label class="section-label">{{ t('lbl_categories') }}</label>
           <div class="cat-nav space-y-1 mt-3">
+            <button type="button" @click="selectCategory('all')" class="cat-btn"
+                    :class="{ 'cat-active': categoryFilter === 'all' }" :aria-pressed="categoryFilter === 'all'">
+              <span class="flex-1 text-left truncate">{{ t('shop_cat_all') }}</span>
+            </button>
             <button
               v-for="cat in visibleCategories" :key="cat.id"
               type="button"
-              @click="scrollToCategory(cat.id)"
+              @click="selectCategory(cat.id)"
               class="cat-btn"
-              :class="{ 'cat-active': activeCategory === cat.id }"
+              :class="{ 'cat-active': categoryFilter === cat.id }"
+              :aria-pressed="categoryFilter === cat.id"
             >
               <span class="flex-1 text-left truncate">{{ t(cat.name) }}</span>
               <span v-if="categoryHasEventItems[cat.id]"
@@ -628,10 +649,19 @@ const getSwipeStyle = (idx) => {
               </div>
               <div class="mobile-event-bar flex gap-2 overflow-x-auto pb-6 pt-2 px-1 custom-scrollbar no-scrollbar -ml-1">
                 <button
-                  v-for="cat in visibleCategories" :key="cat.id"
-                  @click="scrollToCategory(cat.id)"
+                  @click="selectCategory('all')"
                   class="mobile-evt-btn shrink-0 font-medium whitespace-nowrap"
-                  :class="activeCategory === cat.id ? 'mobile-evt-active' : ''"
+                  :class="categoryFilter === 'all' ? 'mobile-evt-active' : ''"
+                  :aria-pressed="categoryFilter === 'all'"
+                >
+                  {{ t('shop_cat_all') }}
+                </button>
+                <button
+                  v-for="cat in visibleCategories" :key="cat.id"
+                  @click="selectCategory(cat.id)"
+                  class="mobile-evt-btn shrink-0 font-medium whitespace-nowrap"
+                  :class="categoryFilter === cat.id ? 'mobile-evt-active' : ''"
+                  :aria-pressed="categoryFilter === cat.id"
                 >
                   {{ t(cat.name) }}
                   <span v-if="categoryHasEventItems[cat.id]" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
@@ -776,11 +806,16 @@ const getSwipeStyle = (idx) => {
                       <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                     </svg>
                   </div>
-                  <h3 class="flex-1 min-w-0 text-[13px] font-semibold text-slate-100 leading-snug line-clamp-2">{{ t(entry.key) }}</h3>
-                  <span v-if="isItemEventRelated(entry.key, entry.val.costs)" class="ov-tag ov-tag-ok flex-shrink-0">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path v-for="(p, i) in getEventInfo(activeDiscountEvent).paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/></svg>
-                    <template v-if="getBestDiscountPctForCard(entry.key, entry.val.costs) > 0">–{{ getBestDiscountPctForCard(entry.key, entry.val.costs) }}%</template>
-                  </span>
+                  <!-- Nome e badge evento in colonna: il nome ha tutta la larghezza, così la
+                       percentuale in coda (es. "(+40%)") non finisce troncata dal badge.
+                       3 righe: i composti tedeschi vanno a capo solo sul trattino. -->
+                  <div class="flex-1 min-w-0 flex flex-col items-start gap-1">
+                    <h3 class="text-[13px] font-semibold text-slate-100 leading-snug line-clamp-3" :title="t(entry.key)">{{ t(entry.key) }}</h3>
+                    <span v-if="isItemEventRelated(entry.key, entry.val.costs)" class="ov-tag ov-tag-ok">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path v-for="(p, i) in getEventInfo(activeDiscountEvent).paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/></svg>
+                      <template v-if="getBestDiscountPctForCard(entry.key, entry.val.costs) > 0">–{{ getBestDiscountPctForCard(entry.key, entry.val.costs) }}%</template>
+                    </span>
+                  </div>
                 </div>
 
                                 <!-- Quantità + durata unica per tutta la card (variante A) -->
@@ -834,8 +869,12 @@ const getSwipeStyle = (idx) => {
                             :aria-label="t('shop_btn_add_cart') + ': ' + t(entry.key) + (tierName !== 'none' ? ' ' + getTierDisplayName(entry.key, tierName) : '')">
                       <template v-if="tierName !== 'none'">
                         <span class="w-2 h-2 rounded-full flex-shrink-0" :class="getTierDotClass(tierName)"></span>
-                        <span class="text-xs text-slate-200 truncate min-w-0">{{ getTierDisplayName(entry.key, tierName) }}</span>
-                        <span v-if="getTierSuffix(entry.key, tierName)" class="text-xs text-slate-400 flex-shrink-0">{{ getTierSuffix(entry.key, tierName) }}</span>
+                        <!-- Fascia e suffisso (+9, 60min) in colonna: con il prezzo barrato accanto
+                             la riga non ha spazio per tutti e due sulla stessa linea. -->
+                        <span class="flex flex-col min-w-0 leading-tight">
+                          <span class="text-xs text-slate-200 truncate">{{ getTierDisplayName(entry.key, tierName) }}</span>
+                          <span v-if="getTierSuffix(entry.key, tierName)" class="text-[11px] text-slate-400 truncate">{{ getTierSuffix(entry.key, tierName) }}</span>
+                        </span>
                       </template>
                       <span v-else class="text-xs text-slate-400 truncate whitespace-nowrap min-w-0">{{ t('shop_buy') }}</span>
                       <span class="ml-auto flex flex-col items-end leading-tight flex-shrink-0 tabular-nums">
@@ -857,7 +896,7 @@ const getSwipeStyle = (idx) => {
         <!-- ── Catalogo normale ── -->
         <template v-else>
         <div
-          v-for="catData in fullCatalog" :key="catData.id"
+          v-for="catData in displayedCatalog" :key="catData.id"
           :id="'cat-section-' + catData.id"
           class="scroll-mt-[100px]"
         >
@@ -887,11 +926,16 @@ const getSwipeStyle = (idx) => {
                       <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                     </svg>
                   </div>
-                  <h3 class="flex-1 min-w-0 text-[13px] font-semibold text-slate-100 leading-snug line-clamp-2">{{ t(entry.key) }}</h3>
-                  <span v-if="isItemEventRelated(entry.key, entry.val.costs)" class="ov-tag ov-tag-ok flex-shrink-0">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path v-for="(p, i) in getEventInfo(activeDiscountEvent).paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/></svg>
-                    <template v-if="getBestDiscountPctForCard(entry.key, entry.val.costs) > 0">–{{ getBestDiscountPctForCard(entry.key, entry.val.costs) }}%</template>
-                  </span>
+                  <!-- Nome e badge evento in colonna: il nome ha tutta la larghezza, così la
+                       percentuale in coda (es. "(+40%)") non finisce troncata dal badge.
+                       3 righe: i composti tedeschi vanno a capo solo sul trattino. -->
+                  <div class="flex-1 min-w-0 flex flex-col items-start gap-1">
+                    <h3 class="text-[13px] font-semibold text-slate-100 leading-snug line-clamp-3" :title="t(entry.key)">{{ t(entry.key) }}</h3>
+                    <span v-if="isItemEventRelated(entry.key, entry.val.costs)" class="ov-tag ov-tag-ok">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path v-for="(p, i) in getEventInfo(activeDiscountEvent).paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/></svg>
+                      <template v-if="getBestDiscountPctForCard(entry.key, entry.val.costs) > 0">–{{ getBestDiscountPctForCard(entry.key, entry.val.costs) }}%</template>
+                    </span>
+                  </div>
                 </div>
 
                                 <!-- Quantità + durata unica per tutta la card (variante A) -->
@@ -945,8 +989,12 @@ const getSwipeStyle = (idx) => {
                             :aria-label="t('shop_btn_add_cart') + ': ' + t(entry.key) + (tierName !== 'none' ? ' ' + getTierDisplayName(entry.key, tierName) : '')">
                       <template v-if="tierName !== 'none'">
                         <span class="w-2 h-2 rounded-full flex-shrink-0" :class="getTierDotClass(tierName)"></span>
-                        <span class="text-xs text-slate-200 truncate min-w-0">{{ getTierDisplayName(entry.key, tierName) }}</span>
-                        <span v-if="getTierSuffix(entry.key, tierName)" class="text-xs text-slate-400 flex-shrink-0">{{ getTierSuffix(entry.key, tierName) }}</span>
+                        <!-- Fascia e suffisso (+9, 60min) in colonna: con il prezzo barrato accanto
+                             la riga non ha spazio per tutti e due sulla stessa linea. -->
+                        <span class="flex flex-col min-w-0 leading-tight">
+                          <span class="text-xs text-slate-200 truncate">{{ getTierDisplayName(entry.key, tierName) }}</span>
+                          <span v-if="getTierSuffix(entry.key, tierName)" class="text-[11px] text-slate-400 truncate">{{ getTierSuffix(entry.key, tierName) }}</span>
+                        </span>
                       </template>
                       <span v-else class="text-xs text-slate-400 truncate whitespace-nowrap min-w-0">{{ t('shop_buy') }}</span>
                       <span class="ml-auto flex flex-col items-end leading-tight flex-shrink-0 tabular-nums">

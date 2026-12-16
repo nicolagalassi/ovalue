@@ -295,6 +295,7 @@ export const SHOP_ITEMS = {
         { id: "fields", name: "shop_cat_fields" },
         { id: "construction", name: "shop_cat_construction" },
         { id: "expedition", name: "shop_cat_expedition" },
+        { id: "orion", name: "shop_cat_orion" },
         { id: "ingame", name: "shop_cat_ingame" }
     ],
     durations: [
@@ -460,6 +461,30 @@ export const SHOP_ITEMS = {
 
         // Expedition Computer — item unico; durate 7d/30d/90d
         "exp_computer": { cat: "expedition", tier: "none", costs: { "none": { "7d": 250000, "30d": 1000000, "90d": 2500000 } } },
+
+        // Anomalie e Project Orion — Shop live (Buzz, dicembre 2026). Item unici,
+        // durate 7d/30d/90d. In-game il nome porta una medaglia (Bronzo/Argento/
+        // Oro/Epico) che ripete lo stesso tier su percentuali diverse: la chiave è
+        // la percentuale, come per gli amplificatori spedizione.
+        // Potenziatore risorse Orion: metallo/cristallo/deuterio delle missioni Orion
+        "orion_res_amp_10": { cat: "orion", tier: "none", costs: { "none": { "7d": 75000, "30d": 290000, "90d": 700000 } } },
+        "orion_res_amp_15": { cat: "orion", tier: "none", costs: { "none": { "7d": 112500, "30d": 400000, "90d": 1000000 } } },
+        "orion_res_amp_20": { cat: "orion", tier: "none", costs: { "none": { "7d": 145000, "30d": 525000, "90d": 1260000 } } },
+        "orion_res_amp_25": { cat: "orion", tier: "none", costs: { "none": { "7d": 180000, "30d": 650000, "90d": 1500000 } } },
+        "orion_res_amp_30": { cat: "orion", tier: "none", costs: { "none": { "7d": 200000, "30d": 700000, "90d": 1700000 } } },
+        "orion_res_amp_35": { cat: "orion", tier: "none", costs: { "none": { "7d": 230000, "30d": 800000, "90d": 1900000 } } },
+        "orion_res_amp_40": { cat: "orion", tier: "none", costs: { "none": { "7d": 255000, "30d": 900000, "90d": 2000000 } } },
+        // Potenziatore navi Orion: navi ottenute dalle missioni Orion
+        "orion_ship_amp_10": { cat: "orion", tier: "none", costs: { "none": { "7d": 37500, "30d": 145000, "90d": 350000 } } },
+        "orion_ship_amp_15": { cat: "orion", tier: "none", costs: { "none": { "7d": 57500, "30d": 200000, "90d": 500000 } } },
+        "orion_ship_amp_20": { cat: "orion", tier: "none", costs: { "none": { "7d": 72500, "30d": 262500, "90d": 630000 } } },
+        "orion_ship_amp_25": { cat: "orion", tier: "none", costs: { "none": { "7d": 90000, "30d": 325000, "90d": 750000 } } },
+        "orion_ship_amp_30": { cat: "orion", tier: "none", costs: { "none": { "7d": 100000, "30d": 350000, "90d": 850000 } } },
+        "orion_ship_amp_35": { cat: "orion", tier: "none", costs: { "none": { "7d": 115000, "30d": 400000, "90d": 950000 } } },
+        "orion_ship_amp_40": { cat: "orion", tier: "none", costs: { "none": { "7d": 127500, "30d": 450000, "90d": 1000000 } } },
+        // Computer delle anomalie (livello missioni anomalia 100–140%) e Produzione di litio x2
+        "orion_computer": { cat: "orion", tier: "none", costs: { "none": { "7d": 250000, "30d": 1000000, "90d": 2500000 } } },
+        "orion_lithium": { cat: "orion", tier: "none", costs: { "none": { "7d": 250000, "30d": 1000000, "90d": 2500000 } } },
 
         // Scrap Dealer Offers (Mercante di ferri vecchi) — costo singolo, nessuna durata
         "scrap_offer_77": { cat: "ingame", tier: "none", costs: { "none": { "base": 150000 } } },

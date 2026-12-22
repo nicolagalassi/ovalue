@@ -12,7 +12,7 @@ import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
 import { useOgameFormulas, formatInt, formatPct } from '../composables/useOgameFormulas';
 import { SHOP_ITEMS, RES_AMP_PCTS } from '../data/ogame_db';
-import { getEventDiscountFactor, ITEM_DISCOUNT_PCTS, CASHBACK_PCTS, cashbackRate, normalizeEventId, eventLabel } from '../data/shopDiscounts';
+import { getBestDiscountFactor } from '../data/shopDiscounts';
 
 const { t } = useLanguage();
 const { activeProfile, saveProfiles } = useProfiles();
@@ -38,32 +38,10 @@ const AMPS = RES_AMP_PCTS.map(pct => ({
     base: SHOP_ITEMS.items[`res_amp_${pct}`].costs.none['30d'],
 }));
 
-// Eventi che toccano pacchi e amplificatori: sconto item, item platino e
-// cashback. 'best' = per ogni item lo sconto più alto tra quelli di prezzo.
-const PRICE_EVENT_IDS = [...ITEM_DISCOUNT_PCTS.map(p => `discount_${p}`), 'platinum'];
-const EVENT_IDS = ['none', ...PRICE_EVENT_IDS, ...CASHBACK_PCTS.map(p => `cashback_${p}`)];
-const EVENT_OPTIONS = [
-    { id: 'best', label: () => t('pop_best_discount') },
-    ...EVENT_IDS.map(id => ({ id, label: () => eventLabel(t, id) })),
-];
-// Il cashback restituisce in MO una quota della spesa: reinvestita vale come
-// sconto equivalente. Resta fuori da 'best' perché non è uno sconto di prezzo.
-const factorFor = (key, tier, dur, eventId) => {
-    if (eventId === 'best') return Math.min(...PRICE_EVENT_IDS.map(e => getEventDiscountFactor(key, tier, dur, e)));
-    return cashbackRate(eventId) ? 1 - cashbackRate(eventId) : getEventDiscountFactor(key, tier, dur, eventId);
-};
-// Eventi salvati che qui non esistono più (es. sconto amplificatori) → 'best'.
-const validEvent = (id) => {
-    const n = normalizeEventId(id);
-    return n === 'best' || EVENT_IDS.includes(n) ? n : 'best';
-};
-
 // ── Stato (persistito nel profilo) ────────────────────────────────────────
 const createDefaults = () => ({
     packs: 100,               // pacchi già posseduti
     mo: 500000,               // MO disponibili per item e pacchi extra
-    packEvent: 'best',
-    itemEvent: 'best',
     enabled: Object.fromEntries([...BOOSTERS, ...AMPS].map(o => [o.id, true])),
 });
 const state = reactive(createDefaults());
@@ -74,8 +52,8 @@ watch(activeProfile, (p) => {
     Object.assign(state, d, saved ? JSON.parse(JSON.stringify(saved)) : {});
     state.enabled = { ...d.enabled, ...(saved?.enabled || {}) };
     delete state.mode; // vecchio formato: budget = costo dei pacchi
-    state.packEvent = validEvent(state.packEvent);
-    state.itemEvent = validEvent(state.itemEvent);
+    delete state.packEvent; // vecchio formato: evento sconto a scelta
+    delete state.itemEvent;
 }, { immediate: true });
 
 let saveDebounce = null;
@@ -97,13 +75,15 @@ const formPacks = createFormattedInput('packs');
 const formMo = createFormattedInput('mo');
 
 // ── Prezzi ────────────────────────────────────────────────────────────────
-const packPrice = computed(() => {
-    const base = SHOP_ITEMS.items[PACK_KEY].costs.none.base;
-    return Math.round(base * factorFor(PACK_KEY, 'none', 'base', state.packEvent));
-});
-const priced = (o) => ({ ...o, cost: Math.round(o.base * factorFor(o.key, o.tier, o.dur, state.itemEvent)) });
-const boosterOpts = computed(() => BOOSTERS.map(priced));
-const ampOpts = computed(() => AMPS.map(priced));
+// Sempre al miglior sconto dello Shop: 30% sui pacchetti, 20% sugli item.
+const discounted = (base, key, tier, dur) => Math.round(base * getBestDiscountFactor(key, tier, dur));
+const packPrice = discounted(SHOP_ITEMS.items[PACK_KEY].costs.none.base, PACK_KEY, 'none', 'base');
+const discountPct = (key, tier, dur) => Math.round((1 - getBestDiscountFactor(key, tier, dur)) * 100);
+const packDiscountPct = discountPct(PACK_KEY, 'none', 'base');
+const itemDiscountPct = Math.max(...[...BOOSTERS, ...AMPS].map(o => discountPct(o.key, o.tier, o.dur)));
+const priced = (o) => ({ ...o, cost: discounted(o.base, o.key, o.tier, o.dur) });
+const boosterOpts = BOOSTERS.map(priced);
+const ampOpts = AMPS.map(priced);
 
 const ownedPacks = computed(() => parseInt(state.packs) || 0);
 const budget = computed(() => parseInt(state.mo) || 0);
@@ -140,8 +120,8 @@ const production = computed(() => {
 // Metallo (7g) + risorse (30g), entrambi opzionali. Si scartano le
 // combinazioni dominate (costano di più senza dare più %).
 const combos = computed(() => {
-    const bs = [null, ...boosterOpts.value.filter(o => state.enabled[o.id])];
-    const as = [null, ...ampOpts.value.filter(o => state.enabled[o.id])];
+    const bs = [null, ...boosterOpts.filter(o => state.enabled[o.id])];
+    const as = [null, ...ampOpts.filter(o => state.enabled[o.id])];
     const all = [];
     for (const b of bs) for (const a of as) {
         all.push({ b, a, pct: (b?.pct || 0) + (a?.pct || 0), cost: (b?.cost || 0) + (a?.cost || 0) });
@@ -155,7 +135,7 @@ const combos = computed(() => {
 // Valuta un'assegnazione (una combinazione per pianeta).
 const evaluate = (assign) => {
     const rows = production.value.rows;
-    const P = packPrice.value;
+    const P = packPrice;
     let itemsCost = 0, gain = 0;
     rows.forEach((r, i) => {
         const c = assign[i];
@@ -222,8 +202,8 @@ const strategies = computed(() => {
     const combo = (b, a) => ({ b, a, pct: (b?.pct || 0) + (a?.pct || 0), cost: (b?.cost || 0) + (a?.cost || 0) });
     const uniform = (id, c) => list.push({ id, combo: c, res: evaluate(rows.map(() => c)) });
     uniform('none', combo(null, null));
-    const bs = boosterOpts.value.filter(o => state.enabled[o.id]);
-    const as = ampOpts.value.filter(o => state.enabled[o.id]);
+    const bs = boosterOpts.filter(o => state.enabled[o.id]);
+    const as = ampOpts.filter(o => state.enabled[o.id]);
     for (const b of bs) uniform(b.id, combo(b, null));
     for (const a of as) uniform(a.id, combo(null, a));
     if (bs.length && as.length) uniform('top', combo(bs[bs.length - 1], as[as.length - 1]));
@@ -308,22 +288,11 @@ const strategyLabel = (s) => {
             </div>
 
             <!-- Sconti -->
-            <div class="ov-panel p-5 grid gap-4" style="--tc:#a78bfa">
-                <h3 class="ov-sh">{{ t('lbl_cost_dm') }}</h3>
-                <div>
-                    <label for="pop-pack-event" class="ov-label mb-1.5">{{ t('pop_pack_event') }}</label>
-                    <select id="pop-pack-event" v-model="state.packEvent" class="input-glass w-full h-9 px-3 text-sm">
-                        <option v-for="e in EVENT_OPTIONS" :key="e.id" :value="e.id">{{ e.label() }}</option>
-                    </select>
-                    <p class="text-[11px] text-slate-400 mt-1">{{ t('pop_pack_price') }}: <span class="text-slate-100 font-semibold tabular-nums">{{ formatNum(packPrice) }}</span></p>
-                </div>
-                <div>
-                    <label for="pop-item-event" class="ov-label mb-1.5">{{ t('pop_item_event') }}</label>
-                    <select id="pop-item-event" v-model="state.itemEvent" class="input-glass w-full h-9 px-3 text-sm">
-                        <option v-for="e in EVENT_OPTIONS" :key="e.id" :value="e.id">{{ e.label() }}</option>
-                    </select>
-                </div>
-                <p v-if="cashbackRate(state.packEvent) || cashbackRate(state.itemEvent)" class="text-[11px] text-slate-400">{{ t('pop_cashback_hint') }}</p>
+            <div class="ov-panel p-5 grid gap-2.5" style="--tc:#a78bfa">
+                <h3 class="ov-sh">{{ t('pop_best_discount') }}</h3>
+                <div class="flex justify-between gap-3 text-[13px] text-slate-300"><span>{{ t('pop_pack_event') }}</span><b class="text-slate-100 tabular-nums">{{ packDiscountPct }}%</b></div>
+                <div class="flex justify-between gap-3 text-[13px] text-slate-300"><span>{{ t('pop_item_event') }}</span><b class="text-slate-100 tabular-nums">{{ itemDiscountPct }}%</b></div>
+                <div class="flex justify-between gap-3 text-[13px] text-slate-300"><span>{{ t('pop_pack_price') }}</span><b class="text-slate-100 tabular-nums">{{ formatNum(packPrice) }}</b></div>
             </div>
 
             <!-- Item considerati -->

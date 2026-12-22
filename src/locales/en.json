@@ -909,7 +909,6 @@
     "pop_pack_event": "Package discount",
     "pop_item_event": "Booster discount",
     "pop_best_discount": "Best possible discount",
-    "pop_cashback_hint": "Cashback is counted as a discount: the refunded DM can be spent again on packages and boosters.",
     "pop_pack_price": "Price per package",
     "pop_options_title": "Boosters considered",
     "pop_days_abbr": "d",

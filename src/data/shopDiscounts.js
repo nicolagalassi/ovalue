@@ -80,6 +80,13 @@ export const getEventDiscountFactor = (itemKey, tier, dur, eventId) => {
     return 1;
 };
 
+// Miglior sconto di prezzo tra gli eventi dello Shop: 30% sui pacchetti risorse
+// (evento dedicato), al massimo 20% sugli item. Il cashback non è uno sconto:
+// si paga il prezzo pieno e una quota delle MO torna qualche giorno dopo.
+const PRICE_EVENT_IDS = [...ITEM_DISCOUNT_PCTS.map(p => `discount_${p}`), 'platinum', 'boosters', 'resources'];
+export const getBestDiscountFactor = (itemKey, tier, dur) =>
+    Math.min(...PRICE_EVENT_IDS.map(e => getEventDiscountFactor(itemKey, tier, dur, e)));
+
 // Etichetta di un evento: per quelli a percentuale "Sconto Item (10%)".
 export const eventLabel = (t, eventId) => {
     const p = parseEventPct(eventId);

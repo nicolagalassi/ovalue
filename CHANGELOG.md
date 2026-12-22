@@ -288,6 +288,10 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   solo asset statici.
 
 ### Corretto
+- **Planner apertura: sempre il miglior sconto.** I pacchetti sono calcolati con lo sconto
+  pacchetti del 30% (42.000 MO invece di 48.000) e gli amplificatori con lo sconto item del 20%.
+  Rimossi i menu per scegliere l'evento e il cashback, che era contato come sconto immediato
+  mentre le MO tornano qualche giorno dopo l'acquisto a prezzo pieno.
 - **Shopping List: nomi degli item non più troncati.** Il badge dell'evento attivo occupava la
   riga del titolo e la percentuale in coda al nome spariva (es. "Amplif. risorse spedizioni
   (40%)"). Ora il badge sta sotto il nome, il titolo arriva a 3 righe (i nomi tedeschi vanno a

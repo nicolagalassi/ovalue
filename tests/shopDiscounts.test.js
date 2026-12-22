@@ -1,6 +1,6 @@
 // Eventi shop a percentuale: sconto item 10/15/20% e cashback 15/20/25%.
 import { describe, it, expect } from 'vitest';
-import { getEventDiscountFactor, cashbackRate, normalizeEventId, eventLabel } from '../src/data/shopDiscounts';
+import { getEventDiscountFactor, getBestDiscountFactor, cashbackRate, normalizeEventId, eventLabel } from '../src/data/shopDiscounts';
 
 describe('eventi shop a percentuale', () => {
     it('sconto item: 10/15/20% sugli item idonei, niente sugli esclusi', () => {
@@ -22,6 +22,19 @@ describe('eventi shop a percentuale', () => {
         expect(cashbackRate('cashback_25')).toBe(0.25);
         expect(cashbackRate('discount_20')).toBe(0);
         expect(cashbackRate('none')).toBe(0);
+    });
+
+    it('miglior sconto: 30% sui pacchetti, 20% sugli item', () => {
+        expect(getBestDiscountFactor('res_package_metal', 'none', 'base')).toBe(0.7);
+        for (const tier of ['bronze', 'silver', 'gold', 'platinum']) {
+            expect(getBestDiscountFactor('booster_metal', tier, '7d')).toBe(0.8);
+        }
+        expect(getBestDiscountFactor('res_amp_20', 'none', '30d')).toBe(0.8);
+    });
+
+    it('con il cashback il prezzo resta pieno', () => {
+        expect(getEventDiscountFactor('res_package_metal', 'none', 'base', 'cashback_25')).toBe(1);
+        expect(getEventDiscountFactor('booster_metal', 'gold', '7d', 'cashback_25')).toBe(1);
     });
 
     it('etichetta con la percentuale', () => {

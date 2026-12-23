@@ -3,7 +3,8 @@ import PageHead from '../components/PageHead.vue';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { OGAME_DB, DM_PACKAGES, DM_EVENT_BONUSES, SHOP_PACK_DISCOUNTS } from '../data/ogame_db';
-import { useOgameFormulas, formatInt, formatPct } from '../composables/useOgameFormulas';
+import { useOgameFormulas } from '../composables/useOgameFormulas';
+import { formatInt, formatPct } from '../composables/numberFormat';
 import { useProfiles } from '../composables/useProfiles';
 import PackOpeningPlanner from '../components/PackOpeningPlanner.vue';
 
@@ -137,7 +138,7 @@ const addToQueue = () => {
         costC = itemData.cost[1] * mult; 
         costD = itemData.cost[2] * mult; 
     } else if (isLF) {
-        const lfCosts = getBuildCostLF(builder.item, builder.startLevel, lvl, OGAME_DB[builder.cat].items, settings.lfRsrLabLevel, 0);
+        const lfCosts = getBuildCostLF(builder.item, builder.startLevel, lvl, OGAME_DB[builder.cat].items, settings.lfRsrLabLevel);
         costM = lfCosts[0] * mult;
         costC = lfCosts[1] * mult;
         costD = lfCosts[2] * mult;
@@ -354,7 +355,7 @@ const copyShareText = async () => {
         <template #title>
                 <button type="button" @click="showIntro = !showIntro" :aria-expanded="showIntro" aria-controls="pack-intro-content"
                         :aria-label="t('pack_calc_intro')"
-                        class="w-5 h-5 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center">?</button>
+                        class="ov-hit w-5 h-5 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center">?</button>
         </template>
         <div class="ov-seg" role="tablist">
             <button v-for="tab in ['exchange', 'planner']" :key="tab" type="button" role="tab"
@@ -634,7 +635,7 @@ const copyShareText = async () => {
                 <label class="flex flex-wrap items-center gap-x-2.5 gap-y-1 cursor-pointer">
                     <input type="checkbox" v-model="settings.paymentBonus" class="w-4 h-4 accent-cyan-400 flex-shrink-0 cursor-pointer rounded">
                     <span class="text-[13px] text-slate-200">{{ t('lbl_payment_bonus') }}</span>
-                    <span class="text-[11px] text-slate-400 ml-auto text-right">PayPal · Carta · Amazon · +1.000/€</span>
+                    <span class="text-[11px] text-slate-400 ml-auto text-right">{{ t('lbl_pay_methods') }} · +1.000/€</span>
                 </label>
                 <p class="text-[11px] text-slate-400 flex items-center gap-1.5"><svg class="w-3 h-3 flex-none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.8 10.2a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1.1-1.1m-.7-4.5a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1.1 1.1"/></svg>{{ t('shared_purchase_hint') }}</p>
                 <div class="ov-stat"><span class="ov-stat-k">{{ t('lbl_mo_needed') }}</span><span class="ov-stat-v !text-2xl">{{ formatNum(calculation.totalMO) }} <span class="text-sm text-slate-400 font-medium">{{ dmLabel }}</span></span></div>

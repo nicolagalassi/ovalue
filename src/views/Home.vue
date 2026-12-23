@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
-import { useOgameFormulas } from '../composables/useOgameFormulas';
+import { formatInt as formatNum } from '../composables/numberFormat';
 import Footer from '../components/Footer.vue';
 import ToolIcon from '../components/ToolIcon.vue';
 import { useExporterStatus } from '../composables/useExporterStatus';
@@ -11,7 +11,6 @@ import { TOOLS } from '../data/tools';
 
 const { t, currentLang } = useLanguage();
 const { activeProfile } = useProfiles();
-const { formatNum } = useOgameFormulas();
 const { exporterDetected } = useExporterStatus();
 const installSteps = ['home_step_install', 'home_step_overview', 'home_step_back'];
 
@@ -127,7 +126,7 @@ const toolStat = (id) => {
             <!-- Fascia superiore nel colore dello strumento, con l'immagine di gioco -->
             <div class="tool-band relative h-16 sm:h-24 flex items-center sm:items-end justify-between px-5 sm:pb-3">
               <span class="ov-tile"><ToolIcon :tool="tool" class="w-5 h-5" /></span>
-              <img :src="tool.img" alt="" aria-hidden="true" loading="lazy"
+              <img :src="tool.img" alt="" aria-hidden="true" loading="lazy" width="72" height="72"
                    class="tool-img absolute right-4 top-2 sm:top-3 w-12 h-12 sm:w-[72px] sm:h-[72px] rounded-lg object-cover" />
             </div>
             <div class="px-5 pt-3 pb-5 flex flex-col gap-2 flex-grow">
@@ -152,11 +151,11 @@ const toolStat = (id) => {
       <!-- ── Link esterni ─────────────────────────────────────────────────── -->
       <div class="flex items-center gap-2 flex-wrap">
         <a href="https://ostats.eu/" target="_blank" rel="noopener noreferrer" class="ov-btn ov-btn-ghost ov-btn-sm">
-          <img src="/Immagini%20Ogame/ostats-logo-v3.png" alt="" aria-hidden="true" class="h-4 w-4 object-contain" />
+          <img src="/Immagini%20Ogame/ostats-logo-v3.webp" alt="" aria-hidden="true" width="16" height="16" loading="lazy" class="h-4 w-4 object-contain" />
           {{ t('card_ostats_title') }}&nbsp;↗&#xFE0E;
         </a>
         <a href="https://www.ogameutilities.it/index.html" target="_blank" rel="noopener noreferrer" class="ov-btn ov-btn-ghost ov-btn-sm">
-          <img src="/Immagini%20Ogame/ogame%20util.ico" alt="" aria-hidden="true" class="h-4 w-4 object-contain" />
+          <img src="/Immagini%20Ogame/ogame%20util.webp" alt="" aria-hidden="true" width="16" height="16" loading="lazy" class="h-4 w-4 object-contain" />
           {{ t('card_ou_title') }}&nbsp;↗&#xFE0E;
         </a>
         <router-link to="/settings#support" class="ov-btn ov-btn-ghost ov-btn-sm">{{ t('home_report_title') }}</router-link>

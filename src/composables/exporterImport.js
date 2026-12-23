@@ -17,7 +17,7 @@ const CLASS_MAP = {
 };
 
 // Produzione giornaliera di metallo (arrotondata come OGame: solo il giornaliero).
-export const calcDailyProduction = (settings, planets) => {
+const calcDailyProduction = (settings, planets) => {
     if (!Array.isArray(planets) || planets.length === 0) return 0;
     const { calcLFResearchBonus, calcPlanetMetalProduction } = useOgameFormulas();
     // Bonus globale: somma di tutti i pianeti, applicato ugualmente a ciascuno
@@ -30,7 +30,7 @@ export const calcDailyProduction = (settings, planets) => {
 };
 
 // Pianeti dell'export → pianeti del profilo.
-export const planetsFromExport = (raw) => raw.planets.map(p => {
+const planetsFromExport = (raw) => raw.planets.map(p => {
     // LF_MAP[rawLf] ?? 'humans' gestisce anche 'none'/null
     const rawLf = p.lifeform || (raw.planetLifeforms?.[p.id]) || null;
     const lifeform = LF_MAP[rawLf] ?? 'humans';
@@ -50,7 +50,7 @@ export const planetsFromExport = (raw) => raw.planets.map(p => {
     }
     // Con planetResearches i livelli di quel pianeta sono più precisi
     const lfResearch = perPlanetResearches
-        ? { ...(p.lfResearch ?? {}), ...perPlanetResearches }
+        ? { ...p.lfResearch, ...perPlanetResearches }
         : (p.lfResearch ?? {});
     return {
         name: p.name ?? '',

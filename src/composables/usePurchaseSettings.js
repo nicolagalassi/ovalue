@@ -18,7 +18,7 @@ export function usePurchaseSettings() {
     });
 
     const stock = computed({
-        get: () => ({ metal: 0, crystal: 0, deuterium: 0, ...(pe()?.stock || {}) }),
+        get: () => ({ metal: 0, crystal: 0, deuterium: 0, ...pe()?.stock }),
         set: (v) => { if (!pe()) return; pe().stock = { metal: v.metal || 0, crystal: v.crystal || 0, deuterium: v.deuterium || 0 }; save(); },
     });
 

@@ -153,9 +153,21 @@ select option {
     color: theme('colors.ogame.text');
 }
 
-/* Schermi touch: campi a 16px (iOS non ingrandisce la pagina) e aree di tocco più comode */
+/* Schermi touch: campi a 16px (iOS non ingrandisce la pagina) e aree di tocco di almeno
+   44px. `button.ov-hit`, `a.ov-hit`: l'elemento resta piccolo e si allarga solo l'area sensibile. */
 @media (pointer: coarse) {
     input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
-    .ov-btn-sm { height: 40px; }
-    .ov-seg > button, .ov-seg > span { min-height: 36px; }
+    button:not(.ov-hit), select, .ov-btn, .hdr-btn, .ov-acc > summary,
+    input:not([type=checkbox]):not([type=radio]):not([type=range]) { min-height: 44px; }
+    button:not(.ov-hit), .hdr-btn { min-width: 44px; }
+    label:has(input[type=checkbox]) { min-height: 44px; }
+    .ov-hit { position: relative; }
+    .ov-hit::after {
+        content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: max(100%, 44px); height: max(100%, 44px);
+    }
 }
+
+/* Pagina preparata in build, nascosta finché l'app non disegna i dati dell'utente
+   (vedi scripts/prerender.js) */
+.ov-wait #app { visibility: hidden; }

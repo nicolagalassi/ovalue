@@ -272,7 +272,7 @@ const breakdown = computed(() => {
         </div>
 
         <!-- Crawler -->
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <label :for="'craw-' + index" class="ov-label w-14 flex-shrink-0">Crawler</label>
           <NumStepper :id="'craw-' + index" v-model="planet.crawlers" :aria-label="t('lbl_crawlers')"
                       class="w-28" input-class="h-8 text-sm" />
@@ -326,11 +326,11 @@ const breakdown = computed(() => {
                 <span class="flex-shrink-0 text-[11px] font-mono font-bold px-1 py-0.5 rounded bg-ogame-raised text-slate-400">T{{ r.tier }}</span>
                 <span class="truncate text-[11px] cursor-default"
                       :class="isLfActive(r.id) ? 'text-slate-200' : 'text-slate-400 line-through'"
-                      :title="r.name">{{ r.name }}</span>
+                      :title="t(r.id)">{{ t(r.id) }}</span>
               </span>
               <button @click="toggleLfResearch(r.id)"
                       :aria-pressed="isLfActive(r.id)"
-                      :aria-label="r.name"
+                      :aria-label="t(r.id)"
                       class="flex-shrink-0 w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold transition-colors border"
                       :class="isLfActive(r.id)
                           ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25'
@@ -338,7 +338,7 @@ const breakdown = computed(() => {
                 <span aria-hidden="true">{{ isLfActive(r.id) ? '✓' : '×' }}</span>
               </button>
               <input type="number" v-model.number="planet.lfResearch[r.id]" @focus="$event.target.select()" min="0"
-                     :aria-label="r.name + ' — ' + t('lbl_level_abbr')"
+                     :aria-label="t(r.id) + ' — ' + t('lbl_level_abbr')"
                      class="input-glass flex-shrink-0 w-12 h-7 px-1 text-[11px] text-center tabular-nums"
                      :class="isLfActive(r.id) ? 'text-slate-100' : 'text-slate-400'" />
               <span class="flex-shrink-0 w-[3.75rem] text-right text-[11px] tabular-nums"
@@ -361,9 +361,9 @@ const breakdown = computed(() => {
             <div class="mt-3 pt-2 border-t border-ogame-line">
               <div class="ov-sh mb-1.5" style="--tc:#fbbf24">{{ t('lf_section_buildings') }}</div>
               <div v-for="b in lfMetalBuildings" :key="b.id" class="flex items-center gap-1.5 px-1.5 py-1">
-                <span class="flex-grow min-w-0 text-[11px] text-slate-300 truncate" :title="b.name">{{ b.name }}</span>
+                <span class="flex-grow min-w-0 text-[11px] text-slate-300 truncate" :title="t(b.id)">{{ t(b.id) }}</span>
                 <input type="number" v-model.number="planet.lfBuildings[b.id]" @focus="$event.target.select()" min="0"
-                       :aria-label="b.name + ' — ' + t('lbl_level_abbr')"
+                       :aria-label="t(b.id) + ' — ' + t('lbl_level_abbr')"
                        class="input-glass flex-shrink-0 w-12 h-7 px-1 text-[11px] text-center tabular-nums" />
                 <span class="flex-shrink-0 w-[3.75rem]"></span>
               </div>

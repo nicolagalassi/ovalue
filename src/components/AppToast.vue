@@ -6,7 +6,7 @@ const { t } = useLanguage();
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#teleports">
     <div class="fixed inset-x-4 top-[calc(3.5rem+env(safe-area-inset-top,0px)+0.5rem)] sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-6 z-[200] flex flex-col gap-2 pointer-events-none" aria-live="polite" aria-atomic="false">
       <TransitionGroup name="toast">
         <div

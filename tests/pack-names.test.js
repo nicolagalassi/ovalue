@@ -1,6 +1,5 @@
-// Ogni elemento selezionabile nel costruttore del Pack Exchange deve avere un nome
-// almeno in inglese: è il fallback per DE/FR (e per IT se manca), altrimenti la UI
-// mostra la chiave grezza (era il caso di lunar_base, sensor_phalanx, jump_gate).
+// Ogni elemento selezionabile nel costruttore del Pack Exchange deve avere un nome,
+// altrimenti la UI mostra la chiave grezza (era il caso di lunar_base, sensor_phalanx, jump_gate).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { OGAME_DB } from '../src/data/ogame_db.js';

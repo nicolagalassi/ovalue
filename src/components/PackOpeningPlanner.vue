@@ -10,7 +10,8 @@
 import { reactive, computed, watch } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
-import { useOgameFormulas, formatInt, formatPct } from '../composables/useOgameFormulas';
+import { useOgameFormulas } from '../composables/useOgameFormulas';
+import { formatInt, formatPct } from '../composables/numberFormat';
 import { SHOP_ITEMS, RES_AMP_PCTS } from '../data/ogame_db';
 import { getBestDiscountFactor } from '../data/shopDiscounts';
 
@@ -50,7 +51,7 @@ watch(activeProfile, (p) => {
     const saved = p?.packExchange?.openingPlanner;
     const d = createDefaults();
     Object.assign(state, d, saved ? JSON.parse(JSON.stringify(saved)) : {});
-    state.enabled = { ...d.enabled, ...(saved?.enabled || {}) };
+    state.enabled = { ...d.enabled, ...saved?.enabled };
     delete state.mode; // vecchio formato: budget = costo dei pacchi
     delete state.packEvent; // vecchio formato: evento sconto a scelta
     delete state.itemEvent;
@@ -181,7 +182,7 @@ const optimal = computed(() => {
     let bestRes = null;
     for (let u = 0; u <= U; u++) {
         if (u > 0 && best[u] === best[u - 1]) continue; // stessa resa, spesa maggiore
-        const assign = new Array(rows.length);
+        const assign = Array.from({ length: rows.length });
         let uu = u;
         for (let i = rows.length - 1; i >= 0; i--) {
             const k = choice[i][uu];

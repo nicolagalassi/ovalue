@@ -14,7 +14,7 @@ const messageLines = computed(() => t('maintenance_message').split('\n'));
 
     <div class="content">
       <!-- Logo -->
-      <img src="/ovalue.png" alt="OValue" class="logo" />
+      <img src="/logo.webp" width="96" height="28" alt="OValue" class="logo" />
 
       <!-- Status indicator -->
       <div class="status-pill">

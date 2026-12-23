@@ -1,47 +1,42 @@
-import { ref } from 'vue';
-import it from '../locales/it.json';
-import en from '../locales/en.json';
-import de from '../locales/de.json';
-import fr from '../locales/fr.json';
+import { ref, shallowRef } from 'vue';
 
-const locales = { it, en, de, fr };
+// Si carica solo la lingua in uso: le quattro traduzioni hanno le stesse chiavi
+// (lo verifica tests/i18n.test.js), quindi non serve una lingua di riserva.
+const loaders = {
+    it: () => import('../locales/it.json'),
+    en: () => import('../locales/en.json'),
+    de: () => import('../locales/de.json'),
+    fr: () => import('../locales/fr.json')
+};
 
-// Fallback chain: lingua corrente → EN → IT → chiave grezza
-// EN e IT sono le più complete; i termini di gioco sono in EN
-const FALLBACK_CHAIN = ['en', 'it'];
+const LANG_KEY = 'ogame_lang';
+const savedLang = localStorage.getItem(LANG_KEY);
+const currentLang = ref(loaders[savedLang] ? savedLang : 'it');
+const messages = shallowRef({});
 
-const currentLang = ref(localStorage.getItem('ogame_lang') || 'it');
+// Ultima lingua richiesta: se l'utente ne sceglie due di fila vince la seconda,
+// anche se la prima finisce di caricarsi dopo.
+let requested = null;
+const load = async (lang) => {
+    requested = lang;
+    const dict = (await loaders[lang]()).default;
+    if (requested !== lang) return false;
+    messages.value = dict;
+    currentLang.value = lang;
+    if (typeof document !== 'undefined') document.documentElement.lang = lang;
+    return true;
+};
+
+// Da attendere prima di montare l'app
+export const loadLanguage = () => load(currentLang.value);
 
 export function useLanguage() {
+    const setLanguage = async (lang) => {
+        if (!loaders[lang]) return;
+        if (await load(lang)) localStorage.setItem(LANG_KEY, lang);
+    };
 
-  const setLanguage = (lang) => {
-    if (locales[lang]) {
-      currentLang.value = lang;
-      localStorage.setItem('ogame_lang', lang);
-    }
-  };
+    const t = (key) => (key ? messages.value[key] ?? key : '');
 
-  const t = (key) => {
-    if (!key) return '';
-
-    // 1. Lingua corrente
-    const current = locales[currentLang.value];
-    if (current?.[key] !== undefined && current[key] !== '') {
-      return current[key];
-    }
-
-    // 2. Fallback chain: EN poi IT
-    for (const lang of FALLBACK_CHAIN) {
-      if (lang === currentLang.value) continue;
-      const dict = locales[lang];
-      if (dict?.[key] !== undefined && dict[key] !== '') {
-        return dict[key];
-      }
-    }
-
-    // 3. Chiave grezza (non dovrebbe mai accadere con IT come ultima risorsa)
-    return key;
-  };
-
-  return { currentLang, setLanguage, t };
+    return { currentLang, setLanguage, t };
 }

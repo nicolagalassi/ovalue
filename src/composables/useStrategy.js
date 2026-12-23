@@ -55,7 +55,7 @@ const buildingCumulativeCost = (itemKey, fromLevel, toLevel, minLevel) => {
 const lfResearchCost = (species, researchId, fromLevel, toLevel, lfRsrLabLevel) => {
     const cat = OGAME_DB[`lf_${species}_res`];
     if (!cat) return [0, 0, 0];
-    return getBuildCostLF(String(researchId), fromLevel, toLevel, cat.items, lfRsrLabLevel || 0, 0);
+    return getBuildCostLF(String(researchId), fromLevel, toLevel, cat.items, lfRsrLabLevel || 0);
 };
 
 const lfBuildingCost = (lifeform, techId, fromLevel, toLevel, lfRsrLabLevel) => {
@@ -65,7 +65,7 @@ const lfBuildingCost = (lifeform, techId, fromLevel, toLevel, lfRsrLabLevel) => 
     else return [0, 0, 0];
     const cat = OGAME_DB[catKey];
     if (!cat) return [0, 0, 0];
-    return getBuildCostLF(String(techId), fromLevel, toLevel, cat.items, lfRsrLabLevel || 0, 0);
+    return getBuildCostLF(String(techId), fromLevel, toLevel, cat.items, lfRsrLabLevel || 0);
 };
 
 const toMSU = (cost, pack) => {
@@ -256,7 +256,6 @@ const buildCandidates = (state, options) => {
                         scope: 'lf_research',
                         species,
                         researchId: idStr,
-                        researchName: itemData.name || idStr,
                         // true = nessun bonus metallo diretto, rende solo via collFactor
                         indirectBonus: !givesMetal,
                         planetIdx,
@@ -503,7 +502,6 @@ export const runPlanner = (initialState, options = {}) => {
                 ? (state.planets[best.cand.planetIdx].name || `#${best.cand.planetIdx + 1}`)
                 : null,
             researchId:   best.cand.researchId   ?? null,
-            researchName: best.cand.researchName ?? null,
             species:      best.cand.species      ?? null,
             indirectBonus: best.cand.indirectBonus === true,
             from: best.cand.from,
@@ -725,16 +723,11 @@ const applyStepToState = (state, step) => {
 
 export {
     simulateDailyProduction,
-    findPlanPlanet,
-    currentStepLevel,
     isStepDoneInProfile,
     rewindPlanProgress,
     applyStepToState,
-    buildingCumulativeCost,
-    lfBuildingCost,
     toMSU,
-    buildCandidates,
-    effectiveLifeform
+    buildCandidates
 };
 
 export function useStrategy() {

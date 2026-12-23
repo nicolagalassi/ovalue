@@ -3,7 +3,8 @@ import PageHead from '../components/PageHead.vue';
 import { ref, reactive, computed, watch, onMounted, onUnmounted, onBeforeUnmount, nextTick } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
-import { useOgameFormulas, formatInt, formatPct } from '../composables/useOgameFormulas';
+import { useOgameFormulas } from '../composables/useOgameFormulas';
+import { formatInt, formatPct } from '../composables/numberFormat';
 import { useStrategy, toMSU, isStepDoneInProfile, rewindPlanProgress, applyStepToState } from '../composables/useStrategy';
 import { useToast } from '../composables/useToast';
 import { usePurchaseSettings } from '../composables/usePurchaseSettings';
@@ -142,7 +143,7 @@ const LF_RESEARCH_ALL = (() => {
             const metal     = (item.bonus[0] || 0) > 0;
             const collector = (item.bonus[6] || 0) > 0;
             if (!metal && !collector) continue;
-            out.push({ id, name: item.name || id, species: sp, tier: parseInt(id) % 100, indirect: !metal });
+            out.push({ id, species: sp, tier: parseInt(id) % 100, indirect: !metal });
         }
     }
     return out.sort((a, b) => a.tier - b.tier);
@@ -707,7 +708,6 @@ const planBlocks = computed(() => {
                 type:        s.type,
                 species:     s.species     ?? null,
                 researchId:  s.researchId  ?? null,
-                researchName: s.researchName ?? null,
                 indirectBonus: s.indirectBonus === true,
                 from:       s.from,
                 to:         s.to,
@@ -971,7 +971,7 @@ const toggleDone = (n) => {
     // Un blocco completato nel profilo non si può "despuntare": lo dicono i dati.
     if (groupedSteps.value.find(b => b.n === n)?.autoDone) return;
     const next = new Set(doneSteps.value);
-    next.has(n) ? next.delete(n) : next.add(n);
+    if (!next.delete(n)) next.add(n);
     doneSteps.value = next;
 };
 const doneCount = computed(() => groupedSteps.value.filter(b => b.isDone).length);
@@ -1046,10 +1046,10 @@ const rowProgressPct = computed(() => {
 const formatROI = (costMSU, deltaProd) => {
     if (!deltaProd || deltaProd <= 0) return '—';
     const days = costMSU / deltaProd;
-    if (days < 1)    return '< 1g';
-    if (days < 30)   return `${Math.round(days)}g`;
-    if (days < 365)  return `${(days / 30).toFixed(1)}m`;
-    return `${(days / 365).toFixed(1)}a`;
+    if (days < 1)    return `< 1${t('unit_day')}`;
+    if (days < 30)   return `${Math.round(days)}${t('unit_day')}`;
+    if (days < 365)  return `${(days / 30).toFixed(1)}${t('unit_month')}`;
+    return `${(days / 365).toFixed(1)}${t('unit_year')}`;
 };
 
 // Classe colore ROI: verde < 30g, giallo 30-90g, arancio 90-365g, rosso > 1a
@@ -1214,7 +1214,7 @@ const resourcesSummary = computed(() => [
         <template #title>
             <button type="button" @click="showIntro = !showIntro" :aria-expanded="showIntro" aria-controls="strategy-intro-content"
                     :aria-label="t('strategy_intro')"
-                    class="w-5 h-5 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center">?</button>
+                    class="ov-hit w-5 h-5 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center">?</button>
         </template>
     </PageHead>
 
@@ -1391,11 +1391,11 @@ const resourcesSummary = computed(() => [
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-1.5">
                     <button v-for="r in LF_RESEARCH_ALL" :key="r.id" type="button"
                             @click="toggleLfRes(r.id)"
-                            :title="r.indirect ? r.name + ' — ' + t('strategy_lf_indirect_hint') : r.name"
+                            :title="r.indirect ? t(r.id) + ' — ' + t('strategy_lf_indirect_hint') : t(r.id)"
                             class="w-full min-w-0 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left"
                             :class="isLfResSelected(r.id) ? LF_SPECIES_CHIP[r.species].on : LF_SPECIES_CHIP[r.species].off">
                         <span class="font-mono font-bold text-[11px] w-7 shrink-0">T{{ r.tier }}</span>
-                        <span class="flex-1 min-w-0 truncate">{{ r.name }}</span>
+                        <span class="flex-1 min-w-0 truncate">{{ t(r.id) }}</span>
                         <!-- Nessun bonus metallo diretto: rende solo amplificando
                              la classe Collezionista (bonus classe + crawler). -->
                         <span v-if="r.indirect" class="shrink-0 ov-tag ov-tag-warn">%</span>
@@ -1428,7 +1428,7 @@ const resourcesSummary = computed(() => [
                      "=" mantiene quella del profilo; U/R/M/K la sostituiscono nella simulazione. -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-6 border-t border-ogame-line">
                     <div v-for="(p, idx) in planets" :key="idx"
-                         class="flex items-center gap-3 py-1.5 border-b border-ogame-line min-w-0">
+                         class="flex max-[430px]:flex-wrap items-center gap-x-3 gap-y-1 py-1.5 border-b border-ogame-line min-w-0">
                         <span class="w-5 text-right text-[11px] text-slate-500 tabular-nums flex-none">{{ idx + 1 }}</span>
                         <span class="flex-1 min-w-0 truncate text-[13px] font-semibold text-slate-100" :title="p.name">{{ p.name || `#${idx+1}` }}</span>
                         <span class="hidden sm:flex gap-1.5 text-[11px] text-slate-400 tabular-nums flex-none w-24">
@@ -1438,7 +1438,7 @@ const resourcesSummary = computed(() => [
                         </span>
                         <span class="text-[11px] font-medium px-1.5 py-0.5 rounded flex-none w-16 text-center"
                               :class="[lfBadgeClass(effectiveLf(p, idx)), lfChoice[idx] && lfChoice[idx] !== 'inherit' ? '' : 'opacity-70']">{{ t('opt_' + effectiveLf(p, idx)) }}</span>
-                        <div class="ov-seg flex-none">
+                        <div class="ov-seg flex-none ml-auto">
                             <button v-for="opt in lfOpts" :key="opt.v" type="button" @click="lfChoice[idx] = opt.v"
                                     :aria-pressed="(lfChoice[idx] || 'inherit') === opt.v"
                                     :title="opt.v === 'inherit' ? t('strategy_lf_inherit') : t('opt_' + opt.v)"
@@ -1895,9 +1895,9 @@ const resourcesSummary = computed(() => [
                                     <span v-if="s.count > 1" class="ml-1.5 text-[11px] text-slate-400 font-mono font-bold">&times;{{ s.count }}</span>
                                 </td>
                                 <td class="px-3 py-2 tabular-nums text-slate-400 align-top min-w-[180px] whitespace-normal">
-                                    <div v-if="s.type === 'lf_research' && s.researchName" class="text-[11px] text-slate-400 leading-snug mb-1 flex items-center gap-1.5 flex-wrap">
+                                    <div v-if="s.type === 'lf_research' && s.researchId" class="text-[11px] text-slate-400 leading-snug mb-1 flex items-center gap-1.5 flex-wrap">
                                         <span class="px-1.5 py-px rounded bg-slate-700/60 text-slate-300 tabular-nums font-bold text-[11px]">T{{ parseInt(s.researchId) % 100 }}</span>
-                                        <span class="font-semibold">{{ s.researchName }}</span>
+                                        <span class="font-semibold">{{ t(s.researchId) }}</span>
                                         <!-- Δ positivo senza bonus metallo diretto: senza questo
                                              badge la riga sembra un errore del planner. -->
                                         <span v-if="s.indirectBonus"
@@ -1953,7 +1953,7 @@ const resourcesSummary = computed(() => [
                                  : (s.count > 1 ? 'bg-emerald-500/[0.03] border-emerald-500/20' : 'bg-ogame-surface border-slate-700/20')
                          ]">
                         <div class="flex items-center justify-between mb-2">
-                            <div class="flex items-center gap-1.5">
+                            <label class="flex items-center gap-1.5 cursor-pointer">
                                 <input type="checkbox" :checked="s.isDone" @change="toggleDone(s.n)"
                                        :disabled="s.autoDone"
                                        :title="s.autoDone ? t('strategy_auto_done_hint') : null"
@@ -1964,14 +1964,14 @@ const resourcesSummary = computed(() => [
                                       class="text-[11px] font-mono font-bold text-emerald-400/80">{{ s.autoCount }}/{{ s.count }}</span>
                                 <span v-if="s.count > 1" class="text-[11px] font-mono font-bold text-slate-400">&times;{{ s.count }}</span>
                                 <span v-if="s.n === nextStepN" class="px-1 py-px rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">{{ t('lbl_next') }}</span>
-                            </div>
+                            </label>
                             <span class="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border"
                                   :class="stepBadgeClass(s)">{{ stepTypeLabel(s) }}</span>
                         </div>
                         <div class="text-[12px] text-slate-400 mb-2">
-                            <div v-if="s.type === 'lf_research' && s.researchName" class="text-[11px] text-slate-400 font-semibold leading-snug mb-1 flex items-center gap-1.5 flex-wrap">
+                            <div v-if="s.type === 'lf_research' && s.researchId" class="text-[11px] text-slate-400 font-semibold leading-snug mb-1 flex items-center gap-1.5 flex-wrap">
                                 <span class="px-1.5 py-px rounded bg-slate-700/60 text-slate-300 tabular-nums font-bold text-[11px]">T{{ parseInt(s.researchId) % 100 }}</span>
-                                <span>{{ s.researchName }}</span>
+                                <span>{{ t(s.researchId) }}</span>
                             </div>
                             <span v-if="s.planetName" class="tabular-nums">{{ s.planetName }}</span>
                             <span class="ml-2 tabular-nums text-slate-400">L{{ s.from }} → L{{ s.to }}</span>

@@ -1,7 +1,7 @@
 <script setup>
 import { usePurchaseSettings } from '../composables/usePurchaseSettings';
 import PageHead from '../components/PageHead.vue';
-import { formatInt } from '../composables/useOgameFormulas';
+import { formatInt } from '../composables/numberFormat';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useProfiles } from '../composables/useProfiles';
@@ -21,76 +21,76 @@ const { activeProfile, saveProfiles } = useProfiles();
 const SHOP_IMG = '/Immagini%20Ogame';
 
 const SHOP_ITEM_IMAGES = {
-    res_package_all: 'packall.png',
-    res_package_deut: 'packdeu.png',
-    res_package_crystal: 'packcri.png',
-    res_package_metal: 'packmetal.png',
-    class_collector: 'collector.png',
-    class_general: 'general.png',
-    class_discoverer: 'discoverer.png',
-    staff_researcher: 'alleanza ricercatore.png',
-    staff_merchant: 'mercante alleanza.png',
-    staff_warrior: 'guerriero alleanza.png',
-    officer_commander: 'commander.jpg',
-    officer_admiral: 'ammiraglio.jpg',
-    officer_engineer: 'ingegnere.jpg',
-    officer_geologist: 'geologo.jpg',
-    officer_technocrat: 'tecnico.jpg',
-    staff_command: 'staffdicomando.jpg',
-    booster_metal: '40 metallo.png',
-    booster_crystal: '40 cristallo.png',
-    booster_deut: '40 deuterio.png',
-    booster_energy: 'energia.png',
-    slot_expedition: 'slot spedi.png',
-    slot_fleet: 'slot flotta.png',
-    fields_planet: 'spazi pianeta.png',
-    fields_moon: 'spazi luna.png',
-    moons: 'moons.png',
-    kraken: 'kraken.png',
-    detroid: 'detroid.png',
-    newtron: 'newtron.png',
-    kraken_lifeforms: 'kraken.png',
-    detroid_lifeforms: 'detroid.png',
-    newtron_lifeforms: 'newtron forme di vita.png',
-    exp_delay_50: '50_.png',
-    exp_delay_75: '75_.png',
-    exp_delay_100: '100_.png',
-    ingame_merchant: 'mercante.png',
-    ingame_relocate: 'reloc.png',
-    res_amp_15: 'res15.png',
-    res_amp_20: 'res20.png',
-    res_amp_25: 'res25.png',
-    res_amp_30: 'res30.png',
-    res_amp_40: 'res40.png',
-    exp_res_amp_10: 'expe10.png',
-    exp_res_amp_15: 'expe15.png',
-    exp_res_amp_20: 'expe20.png',
-    exp_res_amp_25: 'expe25.png',
-    exp_res_amp_30: 'expe30.png',
-    exp_res_amp_35: 'expe35.png',
-    exp_res_amp_40: 'expe40.png',
-    exp_computer: 'computer.png',
-    orion_res_amp_10: 'orion_res10.jpg',
-    orion_res_amp_15: 'orion_res15.jpg',
-    orion_res_amp_20: 'orion_res20.jpg',
-    orion_res_amp_25: 'orion_res25.jpg',
-    orion_res_amp_30: 'orion_res30.jpg',
-    orion_res_amp_35: 'orion_res35.jpg',
-    orion_res_amp_40: 'orion_res40.jpg',
-    orion_ship_amp_10: 'orion_navi10.jpg',
-    orion_ship_amp_15: 'orion_navi15.jpg',
-    orion_ship_amp_20: 'orion_navi20.jpg',
-    orion_ship_amp_25: 'orion_navi25.jpg',
-    orion_ship_amp_30: 'orion_navi30.jpg',
-    orion_ship_amp_35: 'orion_navi35.jpg',
-    orion_ship_amp_40: 'orion_navi40.jpg',
-    orion_computer: 'orion_computer.jpg',
-    orion_lithium: 'orion_litio.jpg',
-    scrap_offer_77: 'scrap77.jpg',
-    scrap_offer_79: 'scrap79.jpg',
-    scrap_offer_81: 'scrap81.jpg',
-    scrap_offer_83: 'scrap83.jpg',
-    scrap_offer_85: 'scrap85.jpg',
+    res_package_all: 'packall.webp',
+    res_package_deut: 'packdeu.webp',
+    res_package_crystal: 'packcri.webp',
+    res_package_metal: 'packmetal.webp',
+    class_collector: 'collector.webp',
+    class_general: 'general.webp',
+    class_discoverer: 'discoverer.webp',
+    staff_researcher: 'alleanza ricercatore.webp',
+    staff_merchant: 'mercante alleanza.webp',
+    staff_warrior: 'guerriero alleanza.webp',
+    officer_commander: 'commander.webp',
+    officer_admiral: 'ammiraglio.webp',
+    officer_engineer: 'ingegnere.webp',
+    officer_geologist: 'geologo.webp',
+    officer_technocrat: 'tecnico.webp',
+    staff_command: 'staffdicomando.webp',
+    booster_metal: '40 metallo.webp',
+    booster_crystal: '40 cristallo.webp',
+    booster_deut: '40 deuterio.webp',
+    booster_energy: 'energia.webp',
+    slot_expedition: 'slot spedi.webp',
+    slot_fleet: 'slot flotta.webp',
+    fields_planet: 'spazi pianeta.webp',
+    fields_moon: 'spazi luna.webp',
+    moons: 'moons.webp',
+    kraken: 'kraken.webp',
+    detroid: 'detroid.webp',
+    newtron: 'newtron.webp',
+    kraken_lifeforms: 'kraken.webp',
+    detroid_lifeforms: 'detroid.webp',
+    newtron_lifeforms: 'newtron forme di vita.webp',
+    exp_delay_50: '50_.webp',
+    exp_delay_75: '75_.webp',
+    exp_delay_100: '100_.webp',
+    ingame_merchant: 'mercante.webp',
+    ingame_relocate: 'reloc.webp',
+    res_amp_15: 'res15.webp',
+    res_amp_20: 'res20.webp',
+    res_amp_25: 'res25.webp',
+    res_amp_30: 'res30.webp',
+    res_amp_40: 'res40.webp',
+    exp_res_amp_10: 'expe10.webp',
+    exp_res_amp_15: 'expe15.webp',
+    exp_res_amp_20: 'expe20.webp',
+    exp_res_amp_25: 'expe25.webp',
+    exp_res_amp_30: 'expe30.webp',
+    exp_res_amp_35: 'expe35.webp',
+    exp_res_amp_40: 'expe40.webp',
+    exp_computer: 'computer.webp',
+    orion_res_amp_10: 'orion_res10.webp',
+    orion_res_amp_15: 'orion_res15.webp',
+    orion_res_amp_20: 'orion_res20.webp',
+    orion_res_amp_25: 'orion_res25.webp',
+    orion_res_amp_30: 'orion_res30.webp',
+    orion_res_amp_35: 'orion_res35.webp',
+    orion_res_amp_40: 'orion_res40.webp',
+    orion_ship_amp_10: 'orion_navi10.webp',
+    orion_ship_amp_15: 'orion_navi15.webp',
+    orion_ship_amp_20: 'orion_navi20.webp',
+    orion_ship_amp_25: 'orion_navi25.webp',
+    orion_ship_amp_30: 'orion_navi30.webp',
+    orion_ship_amp_35: 'orion_navi35.webp',
+    orion_ship_amp_40: 'orion_navi40.webp',
+    orion_computer: 'orion_computer.webp',
+    orion_lithium: 'orion_litio.webp',
+    scrap_offer_77: 'scrap77.webp',
+    scrap_offer_79: 'scrap79.webp',
+    scrap_offer_81: 'scrap81.webp',
+    scrap_offer_83: 'scrap83.webp',
+    scrap_offer_85: 'scrap85.webp',
 };
 
 const shopImgUrl = (f) => f ? `${SHOP_IMG}/${encodeURIComponent(f)}` : null;
@@ -721,7 +721,7 @@ const getSwipeStyle = (idx) => {
               <label class="flex items-center gap-2 cursor-pointer select-none flex-shrink-0">
                 <input type="checkbox" v-model="dmPaymentBonus" class="w-4 h-4 accent-violet-500 rounded" />
                 <span class="text-[11px] font-medium text-slate-300">{{ t('lbl_payment_bonus') }}</span>
-                <span class="hidden sm:inline text-[11px] text-violet-400/50 font-mono">PayPal · Carta · Amazon</span>
+                <span class="hidden sm:inline text-[11px] text-violet-400/50 font-mono">{{ t('lbl_pay_methods') }}</span>
               </label>
             </div>
             <p class="-mt-1 mb-3 text-[11px] text-slate-400 flex items-center gap-1.5"><svg class="w-3 h-3 flex-none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.8 10.2a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1.1-1.1m-.7-4.5a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1.1 1.1"/></svg>{{ t('shared_purchase_hint') }}</p>
@@ -801,7 +801,7 @@ const getSwipeStyle = (idx) => {
                 <!-- Immagine piccola + nome -->
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-12 h-12 rounded-lg bg-ogame-surface border border-ogame-line flex items-center justify-center flex-shrink-0 overflow-hidden">
-                    <img v-if="shopItemImageSrc(entry.key)" :src="shopItemImageSrc(entry.key)" :alt="t(entry.key)" class="w-[88%] h-[88%] object-contain" loading="lazy" />
+                    <img width="48" height="48" v-if="shopItemImageSrc(entry.key)" :src="shopItemImageSrc(entry.key)" :alt="t(entry.key)" class="w-[88%] h-[88%] object-contain" loading="lazy" />
                     <svg v-else class="w-6 h-6" :class="DEFAULT_GLYPH.tint.split(' ')[0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                       <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                     </svg>
@@ -921,7 +921,7 @@ const getSwipeStyle = (idx) => {
                 <!-- Immagine piccola + nome -->
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-12 h-12 rounded-lg bg-ogame-surface border border-ogame-line flex items-center justify-center flex-shrink-0 overflow-hidden">
-                    <img v-if="shopItemImageSrc(entry.key)" :src="shopItemImageSrc(entry.key)" :alt="t(entry.key)" class="w-[88%] h-[88%] object-contain" loading="lazy" />
+                    <img width="48" height="48" v-if="shopItemImageSrc(entry.key)" :src="shopItemImageSrc(entry.key)" :alt="t(entry.key)" class="w-[88%] h-[88%] object-contain" loading="lazy" />
                     <svg v-else class="w-6 h-6" :class="DEFAULT_GLYPH.tint.split(' ')[0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                       <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                     </svg>
@@ -1065,7 +1065,7 @@ const getSwipeStyle = (idx) => {
             <!-- Intestazione item: una volta sola per tutte le varianti -->
             <div class="flex items-center gap-2">
               <div class="w-7 h-7 rounded-md bg-black/40 border border-slate-700/25 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                <img v-if="shopItemImageSrc(g.tKey)" :src="shopItemImageSrc(g.tKey)" :alt="t(g.tKey)" class="w-[85%] h-[85%] object-contain" loading="lazy" />
+                <img width="48" height="48" v-if="shopItemImageSrc(g.tKey)" :src="shopItemImageSrc(g.tKey)" :alt="t(g.tKey)" class="w-[85%] h-[85%] object-contain" loading="lazy" />
                 <svg v-else class="w-4 h-4" :class="DEFAULT_GLYPH.tint.split(' ')[0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                   <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                 </svg>
@@ -1118,7 +1118,7 @@ const getSwipeStyle = (idx) => {
     </div>
 
     <!-- ════ CLEAR CART CONFIRM DIALOG ════ -->
-    <Teleport to="body">
+    <Teleport to="#teleports">
       <Transition name="fade">
         <div v-if="clearCartConfirmOpen" class="fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div class="absolute inset-0 bg-black/70" @click="clearCartConfirmOpen = false"></div>
@@ -1139,7 +1139,7 @@ const getSwipeStyle = (idx) => {
     </Teleport>
 
     <!-- ════ FULL CART DRAWER (Mobile/Desktop Detail) ════ -->
-    <Teleport to="body">
+    <Teleport to="#teleports">
       <Transition name="drawer">
       <div v-if="cartDrawerOpen" class="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true" :aria-label="t('shopping_cart_title')"
           >
@@ -1165,7 +1165,7 @@ const getSwipeStyle = (idx) => {
                    :style="getSwipeStyle(idx)">
                 <!-- Thumb -->
                 <div class="w-12 h-12 rounded-lg bg-ogame-surface border border-ogame-line flex items-center justify-center flex-shrink-0 overflow-hidden">
-                  <img v-if="shopItemImageSrc(item.tKey)" :src="shopItemImageSrc(item.tKey)" :alt="t(item.tKey)" class="w-[85%] h-[85%] object-contain" loading="lazy" />
+                  <img width="48" height="48" v-if="shopItemImageSrc(item.tKey)" :src="shopItemImageSrc(item.tKey)" :alt="t(item.tKey)" class="w-[85%] h-[85%] object-contain" loading="lazy" />
                   <svg v-else class="w-6 h-6" :class="DEFAULT_GLYPH.tint.split(' ')[0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                     <path v-for="(p, i) in DEFAULT_GLYPH.paths" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="p"/>
                   </svg>
@@ -1307,7 +1307,7 @@ const getSwipeStyle = (idx) => {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  min-height: 40px;
+  min-height: 44px;
   background: theme('colors.ogame.panel');
   border: 1px solid theme('colors.ogame.line');
   border-radius: 6px;
@@ -1417,7 +1417,6 @@ const getSwipeStyle = (idx) => {
 .qty-step:disabled { opacity: 0.3; cursor: not-allowed; }
 .qty-step-sm { width: 22px; height: 22px; font-size: 13px; }
 
-
 .price-cell {
   display: inline-block;
   min-width: 4.25rem;
@@ -1431,7 +1430,7 @@ const getSwipeStyle = (idx) => {
 @media (hover: hover) and (pointer: fine) { .price-cell:hover { border-color: rgb(0 240 255 / 0.6); color: theme('colors.ogame.accent'); background: rgb(0 240 255 / 0.05); } }
 .price-cell:active { transform: scale(0.97); }
 @media (max-width: 359px) { .price-cell { min-width: 0; padding: 4px 5px; } }
-@media (pointer: coarse) { .qty-step { width: 40px; height: 40px; } .qty-input { width: 44px; height: 40px; } .price-cell { padding: 8px; } }
+@media (pointer: coarse) { .qty-step { width: 44px; height: 44px; } .qty-input { width: 44px; height: 44px; } .price-cell { padding: 8px; } }
 
 .btn-discounted {
   border-color: rgba(34, 197, 94, 0.35) !important;

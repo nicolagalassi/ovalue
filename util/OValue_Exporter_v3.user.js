@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OValue Exporter
 // @namespace    https://greasyfork.org/it/users/1546037-nicolagalassi
-// @version      4.8.0
+// @version      4.8.1
 // @description  Raccoglie i dati dell'impero, li sincronizza con OValue e mostra la produzione di metallo 24h con simulatore di classe (Production Core)
 // @author       OValue
 // @license      MIT
@@ -24,6 +24,11 @@
     'use strict';
 
     // ── BRIDGE MODE ──────────────────────────────────────────────────────────
+    const savedServers = () => {
+        const list = GM_getValue('ovalue_servers', []);
+        return Array.isArray(list) ? list : [];
+    };
+
     function syncToOValue() {
         // Sincronizza la preferenza lingua da OValue → GM_setValue
         // così l'exporter la legge su ogame.gameforge.com
@@ -31,21 +36,21 @@
         GM_setValue('ovalue_ui_lang', ovLang);
 
         const version = (typeof GM_info !== 'undefined' && GM_info.script?.version) || null;
-        const servers = GM_getValue('ovalue_servers', []);
+        const servers = savedServers();
 
         // Segnala a OValue la presenza dell'exporter e lo stato della memoria anche se
         // non ci sono ancora dati OGame pronti da importare.
         const ping = {
             version,
             at: Date.now(),
-            serversCount: Array.isArray(servers) ? servers.length : 0,
-            servers: Array.isArray(servers) ? servers : []
+            serversCount: servers.length,
+            servers
         };
-        try { localStorage.setItem('ovalue_exporter_ping', JSON.stringify(ping)); } catch (_) {}
-        try { window.dispatchEvent(new CustomEvent('ovalue-exporter-ping', { detail: ping })); } catch (_) {}
+        try { localStorage.setItem('ovalue_exporter_ping', JSON.stringify(ping)); } catch { /* memoria piena: resta l'evento qui sotto */ }
+        try { window.dispatchEvent(new CustomEvent('ovalue-exporter-ping', { detail: ping })); } catch { /* il ping è accessorio */ }
 
         const allData = {};
-        for (const srv of (Array.isArray(servers) ? servers : [])) {
+        for (const srv of servers) {
             const d = GM_getValue('ovalue_data_' + srv, null);
             if (!d) continue;
             if (d.planets && d.planetLifeforms) {
@@ -58,7 +63,10 @@
             allData[srv] = d;
         }
         if (!Object.keys(allData).length) return;
-        localStorage.setItem('ovalue_exporter_pending', JSON.stringify(allData));
+        // Memoria del sito piena: i dati arrivano comunque nel `detail` dell'evento
+        try { localStorage.setItem('ovalue_exporter_pending', JSON.stringify(allData)); } catch (e) {
+            console.warn('[OValue Exporter] dati non salvati per la prossima apertura:', e.message);
+        }
         window.dispatchEvent(new CustomEvent('ovalue-exporter-sync', { detail: allData }));
     }
 
@@ -73,10 +81,10 @@
     const SERVER_RE = /^[a-z0-9-]+\.ogame\.gameforge\.com$/i;
     function processForgetRequests() {
         let req = [];
-        try { req = JSON.parse(localStorage.getItem(FORGET_KEY) || '[]'); } catch (_) {}
+        try { req = JSON.parse(localStorage.getItem(FORGET_KEY) || '[]'); } catch { /* richiesta illeggibile: si ignora */ }
         if (!Array.isArray(req) || !req.length) return;
         localStorage.removeItem(FORGET_KEY);
-        const servers = GM_getValue('ovalue_servers', []);
+        const servers = savedServers();
         const forget = req.filter(s => typeof s === 'string' && SERVER_RE.test(s));
         forget.forEach(s => GM_deleteValue('ovalue_data_' + s));
         GM_setValue('ovalue_servers', servers.filter(s => !forget.includes(s)));
@@ -107,7 +115,7 @@
         const schedule = () => { clearTimeout(debounce); debounce = setTimeout(syncToOValue, 300); };
         const watched = new Set();
         const watchServers = () => {
-            for (const srv of GM_getValue('ovalue_servers', [])) {
+            for (const srv of savedServers()) {
                 const key = 'ovalue_data_' + srv;
                 if (watched.has(key)) continue;
                 watched.add(key);
@@ -528,7 +536,7 @@
             let lfResearch = p.lfResearch || {};
             if (perPlanet) {
                 Object.keys(perPlanet).forEach(k => { lfActive[k] = true; });
-                lfResearch = { ...(p.lfResearch || {}), ...perPlanet };
+                lfResearch = { ...p.lfResearch, ...perPlanet };
             } else if (d.lf_collected) {
                 activeResearches.forEach(numId => {
                     const k = String(numId);
@@ -586,7 +594,7 @@
     delete d.globalItems;
     delete d._itemsFromEmpireDom;
 
-    const knownServers = GM_getValue('ovalue_servers', []);
+    const knownServers = savedServers();
     if (!knownServers.includes(SERVER_KEY)) {
         knownServers.push(SERVER_KEY);
         GM_setValue('ovalue_servers', knownServers);
@@ -608,7 +616,7 @@
             const nameEl = el.querySelector('.planet-name');
             if (!link) return [];
             let id = null;
-            try { id = parseInt(new URL(link.href, location.origin).searchParams.get('cp')) || null; } catch (_) {}
+            try { id = parseInt(new URL(link.href, location.origin).searchParams.get('cp')) || null; } catch { /* link senza URL valido: pianeta senza id */ }
             // OGLight nasconde le coordinate nel DOM — prendo dal tooltip se mancano
             const coordsEl = el.querySelector('.planet-koords');
             let raw = coordsEl ? coordsEl.textContent.replace(/[^0-9:]/g, '') : '';
@@ -634,7 +642,7 @@
             const link = el.querySelector('.planetlink');
             if (!link) continue;
             let id = null;
-            try { id = parseInt(new URL(link.href, location.origin).searchParams.get('cp')) || null; } catch (_) {}
+            try { id = parseInt(new URL(link.href, location.origin).searchParams.get('cp')) || null; } catch { /* link senza URL valido: pianeta senza id */ }
             if (!id) continue;
             const tip = link.getAttribute('data-tooltip-title') || '';
             const lfm = tip.match(/(?:forma di vita|lifeform|lebensform|forme de vie):\s*(\w+)/i);
@@ -725,13 +733,20 @@
         if (!d.universeSpeed || d.universeSpeed === 1)
             d.universeSpeed = parseInt(meta('ogame-universe-speed')) || 1;
 
-        if (!d.universeName || d.universeSpeed === 1) {
+        // Una volta sola per universo: con velocità 1 la condizione resterebbe sempre vera
+        // e la richiesta partirebbe a ogni pagina.
+        if ((!d.universeName || d.universeSpeed === 1) && !d.serverDataAt) {
             try {
-                const text = await (await fetch('/api/serverData.xml')).text();
+                const resp = await fetch('/api/serverData.xml');
+                if (!resp.ok) throw new Error('serverData HTTP ' + resp.status);
+                const text = await resp.text();
                 const xml  = new DOMParser().parseFromString(text, 'text/xml');
                 d.universeName  = xml.querySelector('name')?.textContent  || d.universeName;
                 d.universeSpeed = parseInt(xml.querySelector('speed')?.textContent) || d.universeSpeed;
-            } catch (_) {}
+                if (d.universeName) d.serverDataAt = Date.now();
+            } catch (e) {
+                console.warn('[OValue Exporter] serverData.xml non disponibile:', e.message);
+            }
         }
         save();
         updatePanel();
@@ -1082,7 +1097,6 @@
     // ID ufficiali (verificati su alaingilbert/ogame): specie 701..704 → LF 1..4;
     // characterClassId 1=Collector 2=General 3=Discoverer; allianceClassId 1=Warrior
     // 2=Trader 3=Researcher.
-    const SPECIES_TO_LF  = { 701: 'Humans', 702: 'Rocktal', 703: 'Mechas', 704: 'Kaelesh' };
     const CHAR_CLASS_ID  = { 1: 'collector', 2: 'general', 3: 'explorer' };
     const ALLY_CLASS_ID  = { 1: 'warrior', 2: 'trader', 3: 'researcher' };
 
@@ -1206,7 +1220,7 @@
         }
         // Fallback legacy (sui server v13 dà 405 → array vuoto → i consumer usano il DOM)
         d.empire_source = 'empire';
-        try { return await callEmpireAPI(); } catch (_) { return []; }
+        try { return await callEmpireAPI(); } catch { return []; }
     }
 
     // Sovraccarico crawler dedotto dalla produzione reale (accountInfo `production.metal`),
@@ -1674,6 +1688,8 @@
     const lfColor = (name) =>
         ({ Humans: '#6aafdf', Rocktal: '#df8a6a', Mechas: '#a08ad0', Kaelesh: '#8adf6a' }[name] || '#a0bcd4');
 
+    // Nomi di pianeti e giocatori li scrivono gli utenti di OGame: mai come HTML
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const row      = (l, r) => `<div class="ov_row"><span class="ov_lbl">${l}</span><span>${r}</span></div>`;
     const subTitle = (t)    => `<div class="ov_sub">${t}</div>`;
 
@@ -1717,7 +1733,7 @@
                 // Nick e classe giocatore vivono nell'hero in cima al pannello;
                 // qui la Panoramica mostra la classe alleanza.
                 const ally = d.allianceClass && d.allianceClass !== 'none'
-                    ? `<span style="color:#ffb800;font-weight:bold">${ALLY_NAMES[d.allianceClass] || d.allianceClass}</span>`
+                    ? `<span style="color:#ffb800;font-weight:bold">${esc(ALLY_NAMES[d.allianceClass] || d.allianceClass)}</span>`
                     : '<span class="ov_dim">—</span>';
                 ovBody.innerHTML = row(L.allyClass, ally);
             }
@@ -1735,8 +1751,8 @@
                 const hasAggBonus = /[1-9]/.test(String(d.lfBonuses.metal)) || /[1-9]/.test(String(d.lfBonuses.classBonus));
                 let html = '';
                 if (hasAggBonus) {
-                    html += row(L.bonusMetal, `<span class="ov_val">${d.lfBonuses.metal}</span>`) +
-                            row(L.bonusClass, `<span class="ov_val">${d.lfBonuses.classBonus}</span>`);
+                    html += row(L.bonusMetal, `<span class="ov_val">${esc(d.lfBonuses.metal)}</span>`) +
+                            row(L.bonusClass, `<span class="ov_val">${esc(d.lfBonuses.classBonus)}</span>`);
                 } else if (d.lf_from_api) {
                     html += `<div class="ov_hint">${L.lfApiNote}</div>`;
                 }
@@ -1744,7 +1760,7 @@
                     const lfNames  = { 1: 'Humans', 2: "Rock'tal", 3: 'Mechas', 4: 'Kaelesh' };
                     const lfColors = { 1: '#6fc52a', 2: '#e8a83a', 3: '#5a9ac8', 4: '#c850c0' };
                     const levels = Object.entries(d.lfLevels).map(([k, v]) =>
-                        `<span style="color:${lfColors[k] || '#a0bcd4'}">${lfNames[k] || k}: <b>${v}</b></span>`).join(' · ');
+                        `<span style="color:${lfColors[k] || '#a0bcd4'}">${lfNames[k] || k}: <b>${esc(v)}</b></span>`).join(' · ');
                     html += subTitle(L.lifeformLevels);
                     html += `<div class="ov_row" style="display:block;padding:3px 0">${levels}</div>`;
                 }
@@ -1777,13 +1793,13 @@
                     ? `<span class="ov_api_ok">${L.dataSourceApi}</span>`
                     : `<span class="ov_api_dom">${L.dataSourceDom}</span>`;
                 let html = row(L.planets, `<span class="ov_val">${d.planets.length}</span> ${srcLabel}`) +
-                           row(L.plasma,  `<span class="ov_val">Lv. ${d.settings.plasma}</span>`);
+                           row(L.plasma,  `<span class="ov_val">Lv. ${esc(d.settings.plasma)}</span>`);
 
                 const missing = getMissingPlanets();
                 if (missing.length) {
                     html += subTitle(L.missingPlanets(missing.length));
                     html += `<div class="ov_hint">${L.hintMissingPlanets(empireUrl())}</div>`;
-                    missing.forEach(p => { html += row(`✗ ${p.name || ''} [${p.coords}]`, '—'); });
+                    missing.forEach(p => { html += row(`✗ ${esc(p.name)} [${esc(p.coords)}]`, '—'); });
                 }
 
                 const lfMissing = getMissingLifeforms();
@@ -1792,7 +1808,7 @@
                     html += `<div class="ov_hint">${L.hintMissingLf}</div>`;
                     lfMissing.forEach(p => {
                         const href = `?page=ingame&component=overview&cp=${p.id}`;
-                        html += `<div class="ov_row ov_dim"><span class="ov_lbl">✗ <a href="${href}" style="color:#5a9aca">${p.name || p.coords}</a></span><span>—</span></div>`;
+                        html += `<div class="ov_row ov_dim"><span class="ov_lbl">✗ <a href="${href}" style="color:#5a9aca">${esc(p.name || p.coords)}</a></span><span>—</span></div>`;
                     });
                 }
 
@@ -1802,8 +1818,8 @@
                 if (knownLf.length) {
                     html += subTitle(L.activeLf(knownLf.length));
                     knownLf.forEach(p => {
-                        html += `<div class="ov_row"><span class="ov_lbl">P${String(p.pos).padStart(2,'0')} · ${p.name||'—'}</span>` +
-                                `<span style="color:${lfColor(p.lifeform)};font-weight:bold">${p.lifeform}</span></div>`;
+                        html += `<div class="ov_row"><span class="ov_lbl">P${String(p.pos).padStart(2,'0')} · ${esc(p.name || '—')}</span>` +
+                                `<span style="color:${lfColor(p.lifeform)};font-weight:bold">${esc(p.lifeform)}</span></div>`;
                     });
                 }
 
@@ -1818,7 +1834,7 @@
                     const readList = plist.filter(p => p.id != null && (facMap[p.id] !== undefined || capped(p.id)));
                     html += subTitle(L.crawlerOverload(readList.length, plist.length));
                     readList.forEach(p => {
-                        const lbl = `<span class="ov_lbl">P${String(p.pos).padStart(2,'0')} · ${p.name||'—'}</span>`;
+                        const lbl = `<span class="ov_lbl">P${String(p.pos).padStart(2,'0')} · ${esc(p.name || '—')}</span>`;
                         if (facMap[p.id] === undefined) {
                             html += `<div class="ov_row">${lbl}<span class="ov_dim">${L.overloadCapped}</span></div>`;
                             return;
@@ -1832,7 +1848,7 @@
                         html += `<div class="ov_hint">${L.hintOverload}</div>`;
                         ovMissing.forEach(p => {
                             const href = `?page=ingame&component=resourcesettings&cp=${p.id}`;
-                            html += `<div class="ov_row ov_dim"><span class="ov_lbl">✗ <a href="${href}" style="color:#5a9aca">${p.name || p.coords}</a></span><span>—</span></div>`;
+                            html += `<div class="ov_row ov_dim"><span class="ov_lbl">✗ <a href="${href}" style="color:#5a9aca">${esc(p.name || p.coords)}</a></span><span>—</span></div>`;
                         });
                     }
                 }
@@ -1880,8 +1896,8 @@
         const className = pc && pc !== 'none' ? (CLASS_NAMES[pc] || pc) : '—';
         const classCol  = CLASS_COL[pc] || '#7a9ab2';
         let html = `<div class="ov_hero_id">` +
-                   `<span class="ov_hero_nick">${d.playerName || '—'}</span>` +
-                   `<span class="ov_hero_class" style="color:${classCol};border-color:${classCol}33">${className}</span>` +
+                   `<span class="ov_hero_nick">${esc(d.playerName || '—')}</span>` +
+                   `<span class="ov_hero_class" style="color:${classCol};border-color:${classCol}33">${esc(className)}</span>` +
                    `</div>`;
 
         // Produzione grande (classe selezionata). Se sto simulando, mostro anche il delta.
@@ -2206,9 +2222,12 @@
             const btn = document.getElementById('ov_refresh');
             btn.disabled = true;
             btn.textContent = L.refreshing;
-            await collectEmpireFromAPI(true); // force=true bypassa throttle
-            btn.disabled = false;
-            btn.textContent = L.refresh;
+            try {
+                await collectEmpireFromAPI(true); // force=true bypassa throttle
+            } finally {
+                btn.disabled = false;
+                btn.textContent = L.refresh;
+            }
         });
 
         document.getElementById('ov_export').addEventListener('click', () => {
@@ -2218,8 +2237,7 @@
             });
             save();
             const json = JSON.stringify(d, null, 2);
-            if (typeof GM_setClipboard !== 'undefined') GM_setClipboard(json, 'text');
-            else navigator.clipboard.writeText(json);
+            GM_setClipboard(json, 'text');
             alert(L.exportOk);
         });
 

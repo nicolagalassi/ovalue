@@ -1,11 +1,8 @@
 <script setup>
-import { onMounted, computed } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 import { toolByPath } from './data/tools';
-import { useProfiles } from './composables/useProfiles';
 import Header from './components/Header.vue';
-import ExporterBanner from './components/ExporterBanner.vue';
-import MaintenanceView from './views/MaintenanceView.vue';
 import AppToast from './components/AppToast.vue';
 
 // ── MANUTENZIONE ─────────────────────────────────────────────────────────────
@@ -14,16 +11,13 @@ import AppToast from './components/AppToast.vue';
 const MAINTENANCE_MODE = false;
 // ─────────────────────────────────────────────────────────────────────────────
 
-const { loadProfiles } = useProfiles();
+// Compare solo dopo un attimo e solo a chi non ha lo script: non pesa sull'avvio
+const ExporterBanner = defineAsyncComponent(() => import('./components/ExporterBanner.vue'));
+const MaintenanceView = MAINTENANCE_MODE ? defineAsyncComponent(() => import('./views/MaintenanceView.vue')) : null;
 
 // Strumento della pagina corrente: il suo colore (--tool) guida header, titolo e barre
 const route = useRoute();
 const tool = computed(() => toolByPath(route.path));
-
-onMounted(() => {
-  if (MAINTENANCE_MODE) return; // non inizializzare nulla in manutenzione
-  loadProfiles();
-});
 </script>
 
 <template>

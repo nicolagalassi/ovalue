@@ -21,9 +21,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev        # Vite dev server
 npm run build      # Production build (outputs to dist/)
 npm run preview    # Preview the built app locally
+npm test           # Vitest: formulas, exporter, i18n, build weight and SEO
 ```
-
-No test runner is configured.
 
 ## Architecture Overview
 
@@ -36,11 +35,13 @@ OValue is a **Vue 3 SPA** built with Vite that provides OGame (browser game) too
 | File | Role |
 |---|---|
 | `src/composables/useProfiles.js` | Global state: profiles, active profile, known servers, localStorage persistence |
-| `src/composables/useLanguage.js` | i18n with fallback chain: selected lang → EN → IT → raw key |
+| `src/composables/useLanguage.js` | i18n: only the current language is loaded (async chunk); no fallback language |
 | `src/composables/useOgameFormulas.js` | Game math: mine production, crawlers, lifeform research bonus and costs |
 | `src/data/ogame_db.js` | Complete OGame item/building/research database (~25 KB) |
-| `src/router.js` | 7 lazy-loaded routes with meta title/description and scroll-to-top |
+| `src/router.js` | Lazy-loaded routes with meta title/description, canonical and scroll-to-top |
 | `src/App.vue` | Root component — contains `MAINTENANCE_MODE` flag (line ~11) |
+| `scripts/prerender.js` + `src/entry-server.js` | Build step: one HTML per route, `404.html`, `shell.html` (service worker), sitemap, robots |
+| `src/composables/exporterBridge.js` | Loads the exporter importer only when there is data to import |
 | `src/composables/useStrategy.js` | Production planner: greedy simulator, spending-goal mode, plan progress helpers |
 | `util/OValue_Exporter_v3.user.js` | Userscript that exports player data from OGame into a format importable by the app |
 
@@ -62,11 +63,11 @@ Default factories for each sub-object are exported from `useProfiles.js` (`creat
 
 ## i18n
 
-Four locale files live in `src/locales/`: `it.json` (primary), `en.json`, `de.json`, `fr.json`. DE and FR are partial — missing keys fall back to EN, then IT. When adding new UI strings, add keys to all four files; use the existing key naming pattern (e.g., `lbl_*` for labels, `btn_*` for buttons, `msg_*` for messages). `lbl_dm` is the shared key for Dark Matter / Officer / Dark Matter related labels.
+Four locale files live in `src/locales/`: `it.json` (primary), `en.json`, `de.json`, `fr.json`. All four are complete and there is no fallback, so add every new key to all four files (`tests/i18n.test.js` enforces it, and rejects unused keys); use the existing key naming pattern (e.g., `lbl_*` for labels, `btn_*` for buttons, `msg_*` for messages). `lbl_dm` is the shared key for Dark Matter / Officer / Dark Matter related labels.
 
 ## Routing
 
-Routes are lazy-loaded in `src/router.js`. Each route has a `meta.title` and `meta.description` used for `document.title` and `<meta name="description">` updates. When adding a new view, register it here with the same lazy-import pattern.
+Routes are lazy-loaded in `src/router.js`. Each route has a `meta.title` and `meta.description` used for `document.title` and `<meta name="description">` updates. When adding a new view, register it here with the same lazy-import pattern: prerendered HTML and sitemap follow from it. Components also render in Node at build time, so guard `window`/`localStorage` outside `onMounted`, and send `<Teleport>` to `#teleports`, never to `body`.
 
 ## UI Theme
 
@@ -74,8 +75,10 @@ Tailwind custom theme defined in `tailwind.config.js` under `colors.ogame.*`:
 
 | Token | Value | Use |
 |---|---|---|
-| `ogame-bg` | `#0b0e14` | Page background |
-| `ogame-panel` | `#151923` | Cards/panels |
+| `ogame-bg` | `#070c18` | Page background |
+| `ogame-panel` | `#0d1525` | Cards/panels |
+| `ogame-surface` / `ogame-raised` | `#0a101e` / `#131d31` | Inputs, inner cards / active element |
+| `ogame-line` | `#1e293b` | Panel borders |
 | `ogame-accent` | `#00f0ff` | Primary cyan neon |
 | `ogame-success` | `#00ff9d` | Positive values |
 | `ogame-danger` | `#ff2a6d` | Errors/destruction |
@@ -83,7 +86,7 @@ Tailwind custom theme defined in `tailwind.config.js` under `colors.ogame.*`:
 | `ogame-dm` | `#9d00ff` | Dark Matter purple |
 | `ogame-text` | `#e2e8f0` | Body text |
 
-Custom shadows (`neon-*`) and gradient utilities are also defined. All new components should use these tokens rather than raw color values.
+All new components should use these tokens rather than raw color values.
 
 ## Maintenance Mode
 

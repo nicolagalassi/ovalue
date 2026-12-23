@@ -5,8 +5,9 @@ import { useOverlay } from '../composables/useOverlay';
 import { useProfiles } from '../composables/useProfiles';
 import { useToast } from '../composables/useToast';
 import { useSyncDiagnostics } from '../composables/syncDiagnostics';
+import { generateDiagnosticReport } from '../composables/syncReport';
 
-const { syncLog, exporterPing, exporterSeen, clearSyncLog, generateDiagnosticReport } = useSyncDiagnostics();
+const { syncLog, exporterPing, exporterSeen, clearSyncLog } = useSyncDiagnostics();
 const { currentLang, setLanguage, t } = useLanguage();
 const { show: showToast } = useToast();
 const {
@@ -186,21 +187,21 @@ const importText = ref('');
 const importModalOpen = ref(false);
 useOverlay(importModalOpen);
 
-const confirmImportOGame = () => {
+const confirmImportOGame = async () => {
     const text = importText.value.trim();
     if (!text) return;
     try {
         const start = text.indexOf('{');
         const end = text.lastIndexOf('}');
-        if (start === -1 || end < start) throw new Error('JSON non trovato');
+        if (start === -1 || end < start) throw new Error(t('msg_invalid_data'));
         const data = JSON.parse(text.substring(start, end + 1));
-        const ok = importManual(data);
+        const ok = await importManual(data);
         if (ok) {
             showToast(t('settings_import_success'), 'success');
             importText.value = '';
             importModalOpen.value = false;
         } else {
-            showToast(t('settings_import_error') + 'Dati non validi', 'error');
+            showToast(t('settings_import_error') + t('msg_invalid_data'), 'error');
         }
     } catch (e) {
         showToast(t('settings_import_error') + e.message, 'error');
@@ -302,7 +303,7 @@ const confirmImportOGame = () => {
             role="switch"
             :aria-checked="activeProfile.autoSync"
             :aria-label="t('settings_sync_auto_title')"
-            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-ogame-bg flex-shrink-0 ml-4"
+            class="ov-hit relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-ogame-bg flex-shrink-0 ml-4"
             :class="activeProfile.autoSync ? 'bg-emerald-500' : 'bg-slate-700'"
           >
             <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
@@ -361,8 +362,7 @@ const confirmImportOGame = () => {
         <textarea
           v-model="importText"
           class="input-glass w-full h-36 p-3 font-mono text-xs resize-none"
-          placeholder='{"planets": [...], "settings": {...}}'
-        ></textarea>
+          placeholder='{"planets": [...], "settings": {...}}'></textarea>
         <div class="flex justify-end gap-3">
           <button @click="importText = ''" class="ov-btn ov-btn-ghost ov-btn-sm">
             {{ t('btn_cancel') }}
@@ -477,7 +477,7 @@ const confirmImportOGame = () => {
               {{ t('diag_history_title') }}
             </span>
             <button v-if="syncLog.length > 0" @click="clearSyncLog"
-              class="text-[11px] text-slate-400 hover:text-red-400 transition-colors cursor-pointer">
+              class="ov-hit text-[11px] text-slate-400 hover:text-red-400 transition-colors cursor-pointer">
               {{ t('diag_clear_log') }}
             </button>
           </div>
@@ -609,8 +609,7 @@ const confirmImportOGame = () => {
                     :placeholder="t('contact_message_placeholder')"
                     rows="4"
                     class="input-glass w-full px-3 py-2 text-sm resize-none leading-relaxed"
-                    :disabled="contactStatus === 'sending' || contactStatus === 'success'">
-          </textarea>
+                    :disabled="contactStatus === 'sending' || contactStatus === 'success'"></textarea>
         </div>
 
         <!-- Diagnostica allegata (opt-in, con anteprima) -->
@@ -638,7 +637,7 @@ const confirmImportOGame = () => {
             <span v-else-if="contactStatus === 'error'" class="text-rose-400">{{ t('contact_error') }}<template v-if="contactAttachDiag"> {{ t('contact_error_diag') }}</template></span>
             <a v-else
                href="https://github.com/nicolagalassi/ovalue/issues" target="_blank" rel="noopener noreferrer"
-               class="text-slate-400 hover:text-slate-400 text-[11px] transition-colors">
+               class="ov-hit text-slate-400 hover:text-slate-400 text-[11px] transition-colors">
               {{ t('contact_hint') }}
             </a>
           </div>

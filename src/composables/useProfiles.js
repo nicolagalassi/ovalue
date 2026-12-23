@@ -1,5 +1,4 @@
 import { ref, computed, watch } from 'vue';
-import { applyExportToProduction } from './exporterImport';
 import { useToast } from './useToast';
 import { useLanguage } from './useLanguage';
 import { useSyncDiagnostics, exporterDataTime } from './syncDiagnostics';
@@ -9,6 +8,14 @@ const profiles = ref([]);
 const activeProfileId = ref('');
 const knownServers = ref([]);
 let syncListenerAttached = false;
+
+const PENDING_KEY = 'ovalue_exporter_pending';
+
+// Le formule e il database di gioco servono solo quando arrivano dati dall'exporter:
+// stanno in un chunk a parte, da caricare prima di chiamare importFromExporter/importManual.
+let importer = null;
+export const loadImporter = async () => (importer ??= await import('./exporterBridge'));
+export const hasPendingImport = () => localStorage.getItem(PENDING_KEY) !== null;
 
 // Server i cui dati in arrivo dall'exporter vengono ignorati: ci finiscono quando
 // si elimina il profilo collegato, per non vederlo ricreato al sync successivo.
@@ -100,7 +107,7 @@ const createDefaultShoppingList = () => ({
 export function useProfiles() {
     const { show: showToast } = useToast();
     const { t } = useLanguage();
-    const { logSync, markExporterSeen, exporterPing, recordExporterSnapshot } = useSyncDiagnostics();
+    const { logSync, markExporterSeen, exporterPing } = useSyncDiagnostics();
     const activeProfile = computed(() => profiles.value.find(p => p.id === activeProfileId.value));
 
     const loadProfiles = () => {
@@ -111,10 +118,17 @@ export function useProfiles() {
         try {
             const savedServers = localStorage.getItem('ovalue_known_servers');
             if (savedServers) knownServers.value = JSON.parse(savedServers);
-        } catch (e) {}
+        } catch { /* elenco accessorio: si ricostruisce al prossimo sync */ }
 
-        if (savedProfiles) {
-            profiles.value = JSON.parse(savedProfiles);
+        let saved = null;
+        try { saved = JSON.parse(savedProfiles); } catch { /* gestito sotto */ }
+        if (savedProfiles && !Array.isArray(saved)) {
+            // Dati illeggibili: si mettono da parte invece di bloccare l'app o sovrascriverli
+            try { localStorage.setItem('ovalue_global_profiles_corrupt', savedProfiles); } catch { /* quota */ }
+        }
+
+        if (Array.isArray(saved)) {
+            profiles.value = saved;
 
             // Migration for existing profiles
             profiles.value.forEach(p => {
@@ -144,7 +158,7 @@ export function useProfiles() {
                         production: p.data || createDefaultProduction(),
                         packExchange: createDefaultPackExchange(),
                         shoppingList: createDefaultShoppingList(),
-                                    autoSync: true,
+                        autoSync: true,
                         lastSync: null,
                         syncServer: null
                     }));
@@ -160,7 +174,8 @@ export function useProfiles() {
         }
 
         // Check for exporter data written by the userscript bridge on page load
-        const pending = localStorage.getItem('ovalue_exporter_pending');
+        // (main.js ha già caricato l'importer; senza, i dati aspettano la prossima apertura)
+        const pending = importer && localStorage.getItem(PENDING_KEY);
         if (pending) {
             try {
                 const parsed = JSON.parse(pending);
@@ -168,19 +183,26 @@ export function useProfiles() {
             } catch (err) {
                 logSync('load', [{ outcome: 'error', error: `Parsing dati in attesa all'avvio fallito: ${err?.message || err}` }]);
             }
-            localStorage.removeItem('ovalue_exporter_pending');
+            localStorage.removeItem(PENDING_KEY);
         }
 
         // Sync live: con OValue già aperto, l'exporter (scheda ovalue.net) rilancia
         // l'evento ogni volta che la scheda di OGame salva dati nuovi.
-        if (!syncListenerAttached) {
+        if (!syncListenerAttached && typeof window !== 'undefined') {
             syncListenerAttached = true;
             // Conferma delle eliminazioni: sia dal ping già salvato all'avvio, sia live
             finalizeForgets(exporterPing.value);
             watch(exporterPing, finalizeForgets);
-            window.addEventListener('ovalue-exporter-sync', (e) => {
+            window.addEventListener('ovalue-exporter-sync', async (e) => {
+                try {
+                    await loadImporter();
+                } catch (err) {
+                    // I dati restano in PENDING_KEY: si importano alla prossima apertura
+                    logSync('live', [{ outcome: 'error', error: `Caricamento del modulo di import fallito: ${err?.message || err}` }]);
+                    return;
+                }
                 let data = null;
-                const rawPending = localStorage.getItem('ovalue_exporter_pending');
+                const rawPending = localStorage.getItem(PENDING_KEY);
                 if (rawPending) {
                     try {
                         data = JSON.parse(rawPending);
@@ -195,7 +217,7 @@ export function useProfiles() {
                         logSync('live', [{ outcome: 'error', error: `Parsing event.detail fallito: ${err?.message || err}` }]);
                     }
                 }
-                localStorage.removeItem('ovalue_exporter_pending');
+                localStorage.removeItem(PENDING_KEY);
                 if (data) {
                     try {
                         if (importFromExporter(data, 'live')) {
@@ -269,7 +291,7 @@ export function useProfiles() {
             if (syncServer) {
                 const blocked = readBlocked();
                 if (!blocked.includes(syncServer)) writeBlocked([...blocked, syncServer]);
-                localStorage.removeItem('ovalue_exporter_pending');
+                localStorage.removeItem(PENDING_KEY);
             }
             saveProfiles();
         }
@@ -372,9 +394,9 @@ export function useProfiles() {
                 }
 
                 // Impostazioni di produzione, pianeti e produzione giornaliera
-                applyExportToProduction(profile.production, raw);
+                importer.applyExportToProduction(profile.production, raw);
                 // Foto ridotta dei dati grezzi per la diagnostica (l'originale viene scartato)
-                try { recordExporterSnapshot(serverKey, raw, profile.production); } catch { /* accessorio */ }
+                try { importer.recordExporterSnapshot(serverKey, raw, profile.production); } catch { /* accessorio */ }
 
                 if (raw.playerName) profile.playerName = raw.playerName;
                 profile.lastSync = Date.now();
@@ -399,11 +421,12 @@ export function useProfiles() {
 
     // Importa dati grezzi OGame direttamente nel profilo attivo (import manuale da textarea).
     // Accetta lo stesso formato JSON prodotto dall'Exporter senza richiedere il wrapper server.
-    const importManual = (rawData) => {
+    const importManual = async (rawData) => {
+        await loadImporter();
         const profile = activeProfile.value;
         if (!profile || !rawData || typeof rawData !== 'object') return false;
 
-        applyExportToProduction(profile.production, rawData);
+        importer.applyExportToProduction(profile.production, rawData);
 
         if (rawData.playerName) profile.playerName = rawData.playerName;
         profile.lastSync = Date.now();
@@ -417,7 +440,7 @@ export function useProfiles() {
         if (!source) return;
         const copy = JSON.parse(JSON.stringify(source));
         copy.id = 'p' + Date.now();
-        copy.name = source.name + ' (copia)';
+        copy.name = `${source.name} (${t('lbl_copy')})`;
         copy.autoSync = false;
         copy.syncServer = null;
         copy.lastSync = null;

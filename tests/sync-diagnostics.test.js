@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useSyncDiagnostics, generateDiagnosticReport } from '../src/composables/syncDiagnostics';
+import { useSyncDiagnostics } from '../src/composables/syncDiagnostics';
+import { generateDiagnosticReport } from '../src/composables/syncReport';
 
 describe('syncDiagnostics', () => {
     const store = new Map();

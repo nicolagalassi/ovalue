@@ -63,8 +63,8 @@ const navLinks = TOOLS;
     <div class="max-w-7xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3 md:gap-4">
 
       <!-- Logo -->
-      <router-link to="/" class="flex items-center gap-2.5 flex-shrink-0 group">
-        <img src="/ovalue.png" alt="OValue" class="h-7 w-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity" />
+      <router-link to="/" class="ov-hit flex items-center gap-2.5 flex-shrink-0 group">
+        <img src="/logo.webp" width="96" height="28" alt="OValue" class="h-7 w-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity" />
       </router-link>
 
       <!-- Desktop nav: voce attiva sottolineata in ciano -->
@@ -188,7 +188,7 @@ const navLinks = TOOLS;
           <button
             @click="isLangMenuOpen = !isLangMenuOpen"
             @keydown.escape="isLangMenuOpen = false"
-            :aria-label="t('settings_section_lang')"
+            :aria-label="t('settings_section_lang') + ': ' + currentLang.toUpperCase()"
             :aria-expanded="isLangMenuOpen"
             aria-haspopup="true"
             class="hdr-btn h-10 lg:h-8 flex items-center gap-1.5 px-2.5 rounded-md transition-colors duration-150"
@@ -259,7 +259,7 @@ const navLinks = TOOLS;
   </header>
 
   <!-- Mobile navigation drawer -->
-  <Teleport to="body">
+  <Teleport to="#teleports">
     <Transition name="mobile-menu">
       <div v-if="isMobileMenuOpen" class="lg:hidden fixed inset-x-0 top-14 bottom-0 z-40">
         <div

@@ -7,12 +7,12 @@ import { SHOP_ITEMS } from './ogame_db';
 // prescindere da categoria/tier — usato sia per l'idoneità sia per il fattore
 // di sconto, così le due funzioni restano coerenti. Gli item Orion seguono i
 // gemelli spedizione (stessi prezzi): ipotesi finché un evento non la smentisce.
-export const DISCOUNTABLE_NEW_ITEM = (itemKey) =>
-    /^res_amp_/.test(itemKey) ||
-    /^exp_res_amp_/.test(itemKey) ||
+const DISCOUNTABLE_NEW_ITEM = (itemKey) =>
+    itemKey.startsWith('res_amp_') ||
+    itemKey.startsWith('exp_res_amp_') ||
     itemKey === 'exp_computer' ||
-    /^orion_/.test(itemKey) ||
-    /^scrap_offer_/.test(itemKey);
+    itemKey.startsWith('orion_') ||
+    itemKey.startsWith('scrap_offer_');
 
 // Evento Item Platino: lo sconto è scalare per tier — platino 20%, oro 15%,
 // argento 10%; il bronzo non è scontato. Gli item senza tier (pacchetti

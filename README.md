@@ -91,7 +91,7 @@ OValue supporta profili multipli, uno per server OGame. Ogni profilo è indipend
 | Vue 3 + `<script setup>` | Framework UI, composables reattivi |
 | Vue Router 4 | Routing lazy-loaded con meta SEO |
 | Tailwind CSS 3 | Styling con tema custom `ogame.*` |
-| Vite 7 + vite-plugin-pwa | Build e Progressive Web App |
+| Vite 8 + vite-plugin-pwa | Build e Progressive Web App |
 | `localStorage` | Persistenza profili (no Vuex/Pinia) |
 
 ---
@@ -103,6 +103,7 @@ npm install
 npm run dev       # dev server → http://localhost:5173
 npm run build     # build produzione in dist/
 npm run preview   # anteprima build locale
+npm test          # test (formule, exporter, traduzioni, peso e SEO della build)
 ```
 
 ---
@@ -110,7 +111,7 @@ npm run preview   # anteprima build locale
 ## i18n
 
 Quattro lingue supportate in `src/locales/`: **IT** (primaria), **EN**, **DE**, **FR**.  
-DE e FR sono parziali — le chiavi mancanti ricadono in cascata su EN poi IT.
+Tutte complete: l'app carica solo la lingua in uso, quindi ogni chiave va aggiunta a tutti e quattro i file (`tests/i18n.test.js` lo controlla).
 
 Convenzioni chiavi: `lbl_*` label, `btn_*` bottoni, `msg_*` messaggi, `opt_*` opzioni select.
 
@@ -124,7 +125,7 @@ src/
 │   ├── useProfiles.js       # stato globale + persistenza localStorage
 │   ├── useOgameFormulas.js  # formule di gioco (miniere, crawler, LF)
 │   ├── useStrategy.js       # algoritmo greedy planner
-│   └── useLanguage.js       # i18n con fallback chain
+│   └── useLanguage.js       # i18n, una lingua caricata alla volta
 ├── data/
 │   └── ogame_db.js          # database completo edifici/ricerche/navi (~25 KB)
 ├── views/                   # pagine lazy-loaded
@@ -133,6 +134,9 @@ src/
 ├── locales/                 # it.json, en.json, de.json, fr.json
 └── workers/
     └── planner.worker.js    # calcolo del planner in background
+
+scripts/
+└── prerender.js             # HTML per ogni pagina, sitemap, robots e 404
 
 util/
 ├── OValue_Exporter_v3.user.js   # userscript raccolta dati OGame

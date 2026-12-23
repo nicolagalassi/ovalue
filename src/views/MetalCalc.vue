@@ -2,7 +2,8 @@
 import PageHead from '../components/PageHead.vue';
 import { ref, reactive, computed, watch } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
-import { useOgameFormulas, formatPct } from '../composables/useOgameFormulas';
+import { useOgameFormulas } from '../composables/useOgameFormulas';
+import { formatPct } from '../composables/numberFormat';
 import { useProfiles } from '../composables/useProfiles';
 import { useToast } from '../composables/useToast';
 import { useOverlay } from '../composables/useOverlay';
@@ -319,7 +320,7 @@ const collBreakdown = computed(() => {
             </label>
             <div class="flex items-center gap-2 ml-auto">
                 <span class="ov-label">{{ t('lbl_ally_class') }}</span>
-                <select v-model="settings.allyClass" class="input-glass px-3 py-1.5 text-sm">
+                <select :aria-label="t('lbl_ally_class')" v-model="settings.allyClass" class="input-glass px-3 py-1.5 text-sm">
                     <option value="none">{{ t('opt_none') }}</option>
                     <option value="trader">{{ t('opt_trader') }}</option>
                 </select>
@@ -352,7 +353,7 @@ const collBreakdown = computed(() => {
             <button @click="resetAll" :aria-label="t('btn_reset')" class="ov-btn ov-btn-ghost w-9 px-0 hover:!text-rose-300 hover:!border-rose-500/40" :title="t('btn_reset')">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
             </button>
-            <button type="button" @click="bulkOpen = !bulkOpen" :aria-expanded="bulkOpen" aria-controls="mc-bulk"
+            <button type="button" @click="bulkOpen = !bulkOpen" :aria-expanded="bulkOpen" aria-controls="mc-bulk" :aria-label="t('btn_bulk_edit')"
                     class="ov-btn ov-btn-ghost" :class="bulkOpen && '!text-slate-100 !border-slate-500'">
                 <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h10M4 12h16M4 18h7m9-12h-2m-6 12h8"/><circle cx="16" cy="6" r="2"/><circle cx="13" cy="18" r="2"/></svg>
                 <span class="hidden sm:inline">{{ t('btn_bulk_edit') }}</span>
@@ -367,7 +368,7 @@ const collBreakdown = computed(() => {
     <!-- Modifica massiva: si apre da "Modifica tutti" -->
     <div v-if="bulkOpen" id="mc-bulk" class="ov-panel p-3 mb-4 flex items-center gap-3 flex-wrap" style="--tc:#38bdf8">
         <span class="ov-sh ov-sh-noline flex-shrink-0">{{ t('bulk_title') }}</span>
-        <select v-model="bulkTarget" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
+        <select v-model="bulkTarget" :aria-label="t('bulk_title')" class="input-glass px-2 py-1.5 text-sm max-w-full">
             <option value="metal">{{ t('lbl_mine_metal') }}</option>
             <option value="crystal">{{ t('lbl_mine_crystal') }}</option>
             <option value="deuterium">{{ t('lbl_mine_deuterium') }}</option>
@@ -385,25 +386,25 @@ const collBreakdown = computed(() => {
         </select>
 
         <!-- Selezione valore in base al target -->
-        <select v-if="bulkTarget === 'lifeform'" v-model="bulkValue" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
+        <select v-if="bulkTarget === 'lifeform'" v-model="bulkValue" :aria-label="t('bulk_placeholder')" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
             <option value="humans">{{ t('opt_humans') }}</option>
             <option value="rocktal">{{ t('opt_rocktal') }}</option>
             <option value="mecha">{{ t('opt_mecha') }}</option>
         </select>
-        <select v-else-if="bulkTarget === 'item'" v-model="bulkValue" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
+        <select v-else-if="bulkTarget === 'item'" v-model="bulkValue" :aria-label="t('bulk_placeholder')" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
             <option value="0">&ndash;</option>
             <option v-for="pct in METAL_BOOSTER_PCTS" :key="pct" :value="pct">+{{ pct }}%</option>
         </select>
-        <select v-else-if="bulkTarget === 'itemCustom'" v-model="bulkValue" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
+        <select v-else-if="bulkTarget === 'itemCustom'" v-model="bulkValue" :aria-label="t('bulk_placeholder')" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
             <option value="0">&ndash;</option>
             <option v-for="pct in RES_AMP_PCTS" :key="pct" :value="pct">+{{ pct }}%</option>
         </select>
-        <select v-else-if="bulkTarget === 'lf_research_active' || bulkTarget === 'overload'" v-model="bulkValue" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
+        <select v-else-if="bulkTarget === 'lf_research_active' || bulkTarget === 'overload'" v-model="bulkValue" :aria-label="t('bulk_placeholder')" class="input-glass px-2 py-1.5 text-sm flex-shrink-0">
             <option value="1">{{ t('bulk_lf_enable') }}</option>
             <option value="0">{{ t('bulk_lf_disable') }}</option>
         </select>
         <input v-else type="number" v-model="bulkValue" @focus="$event.target.select()"
-               :placeholder="t('bulk_placeholder')" class="input-glass px-3 py-1.5 text-sm tabular-nums w-36 flex-shrink-0">
+               :placeholder="t('bulk_placeholder')" :aria-label="t('bulk_placeholder')" class="input-glass px-3 py-1.5 text-sm tabular-nums w-36 flex-shrink-0">
 
         <button @click="requestBulk" :disabled="bulkPick && !bulkPick.sel.value.length" class="ov-btn ov-btn-tint flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
             {{ t('btn_bulk_apply') }}
@@ -419,14 +420,14 @@ const collBreakdown = computed(() => {
             <p v-if="bulkTarget === 'lf_buildings_level'" class="text-[11px] text-slate-400 mb-2">{{ t('bulk_bld_hint') }}</p>
             <div class="flex flex-wrap gap-1.5">
                 <button v-for="r in bulkPick.items" :key="r.id" type="button" @click="toggleBulkPick(r.id)"
-                        :aria-pressed="bulkPick.sel.value.includes(r.id)" :title="r.name"
+                        :aria-pressed="bulkPick.sel.value.includes(r.id)" :title="t(r.id)"
                         class="flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] transition-colors max-w-[16rem]"
                         :class="bulkPick.sel.value.includes(r.id)
                             ? 'border-sky-400/40 bg-sky-400/10 text-slate-100'
                             : 'border-slate-700/60 text-slate-500 hover:text-slate-300 hover:border-slate-500'">
                     <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" :class="BULK_LF_DOT[r.species]"></span>
                     <span v-if="r.tier" class="font-mono font-bold">T{{ r.tier }}</span>
-                    <span class="truncate">{{ r.name }}</span>
+                    <span class="truncate">{{ t(r.id) }}</span>
                 </button>
             </div>
         </div>

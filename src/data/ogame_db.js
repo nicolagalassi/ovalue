@@ -74,161 +74,161 @@ export const OGAME_DB = {
     lf_humans: {
         type: 'lf_building',
         items: {
-            1001: { cost: [7, 2, 0, 0], factors: [1.2, 1.2, 0, 0], name: 'Settore Residenziale' },
-            1002: { cost: [5, 2, 0, 8], factors: [1.23, 1.23, 0, 1.02], name: 'Fattoria Biosferica' },
-            1003: { cost: [20000, 25000, 10000, 10], factors: [1.3, 1.3, 1.3, 1.08], name: 'Centro di Ricerca' },
-            1004: { cost: [5000, 3200, 1500, 15], factors: [1.7, 1.7, 1.7, 1.25], name: 'Accademia delle Scienze' },
-            1005: { cost: [50000, 40000, 50000, 30], factors: [1.7, 1.7, 1.7, 1.25], name: 'Centro di Neuro-calibrazione' },
-            1006: { cost: [9000, 6000, 3000, 40], factors: [1.5, 1.5, 1.5, 1.1], name: 'Fusione ad alta energia' },
-            1007: { cost: [25000, 13000, 7000, 0], factors: [1.09, 1.09, 1.09, 0], name: 'Magazzino Alimentare' },
-            1008: { cost: [50000, 25000, 15000, 80], factors: [1.5, 1.5, 1.5, 1.1], name: 'Tecniche estrattive a fusione' },
-            1009: { cost: [75000, 20000, 25000, 50], factors: [1.09, 1.09, 1.09, 1.02], name: 'Grattacielo' },
-            1010: { cost: [150000, 30000, 15000, 60], factors: [1.12, 1.12, 1.12, 1.03], name: 'Laboratorio Biotecnologico' },
-            1011: { cost: [80000, 35000, 60000, 90], factors: [1.5, 1.5, 1.5, 1.05], name: 'Metropolis', nameEn: 'Metropolis' },
-            1012: { cost: [250000, 125000, 125000, 100], factors: [1.15, 1.15, 1.15, 1.02], name: 'Scudo planetario' }
+            1001: { cost: [7, 2, 0, 0], factors: [1.2, 1.2, 0, 0] },  // Settore Residenziale
+            1002: { cost: [5, 2, 0, 8], factors: [1.23, 1.23, 0, 1.02] },  // Fattoria Biosferica
+            1003: { cost: [20000, 25000, 10000, 10], factors: [1.3, 1.3, 1.3, 1.08] },  // Centro di Ricerca
+            1004: { cost: [5000, 3200, 1500, 15], factors: [1.7, 1.7, 1.7, 1.25] },  // Accademia delle Scienze
+            1005: { cost: [50000, 40000, 50000, 30], factors: [1.7, 1.7, 1.7, 1.25] },  // Centro di Neuro-calibrazione
+            1006: { cost: [9000, 6000, 3000, 40], factors: [1.5, 1.5, 1.5, 1.1] },  // Fusione ad alta energia
+            1007: { cost: [25000, 13000, 7000, 0], factors: [1.09, 1.09, 1.09, 0] },  // Magazzino Alimentare
+            1008: { cost: [50000, 25000, 15000, 80], factors: [1.5, 1.5, 1.5, 1.1] },  // Tecniche estrattive a fusione
+            1009: { cost: [75000, 20000, 25000, 50], factors: [1.09, 1.09, 1.09, 1.02] },  // Grattacielo
+            1010: { cost: [150000, 30000, 15000, 60], factors: [1.12, 1.12, 1.12, 1.03] },  // Laboratorio Biotecnologico
+            1011: { cost: [80000, 35000, 60000, 90], factors: [1.5, 1.5, 1.5, 1.05] },  // Metropolis
+            1012: { cost: [250000, 125000, 125000, 100], factors: [1.15, 1.15, 1.15, 1.02] }  // Scudo planetario
         }
     },
     lf_humans_res: {
         type: 'lf_research',
         items: {
-            1101: { cost: [5000, 2500, 500, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Ambasciatori intergalattici', bonus: [0, 0, 0] },
-            1102: { cost: [7000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Estrattori ad alto rendimento', nameEn: 'High-Performance Extractors', bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
-            1103: { cost: [15000, 10000, 5000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Propulsore a fusione', bonus: [0, 0, 0] },
-            1104: { cost: [20000, 15000, 7500, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Generatore di campo mimetico', bonus: [0, 0, 0] },
-            1105: { cost: [24750, 19800, 9900, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Nascondiglio Orbitale', bonus: [0, 0, 0] },
-            1106: { cost: [35000, 25000, 15000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'AI di ricerca', bonus: [0, 0, 0] },
-            1107: { cost: [70000, 40000, 20000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Terraformer ad alte prestazioni', bonus: [0, 0, 0] },
-            1108: { cost: [80000, 50000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologie di estrazione migliorate', nameEn: 'Enhanced Production Technologies', bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
-            1109: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Caccia leggero mk II', bonus: [0, 0, 0] },
-            1110: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Incrociatore mk II', bonus: [0, 0, 0] },
-            1111: { cost: [120000, 30000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologia di laboratorio migliorata', bonus: [0, 0, 0] },
-            1112: { cost: [100000, 40000, 30000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Terraformer al plasma', bonus: [0, 0, 0] },
-            1113: { cost: [200000, 100000, 100000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Propulsori a bassa temperatura', bonus: [0, 0, 0] },
-            1114: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Bombardiere mk II', bonus: [0, 0, 0] },
-            1115: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Corazzata mk II', bonus: [0, 0, 0] },
-            1116: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Incrociatore da battaglia mk II', bonus: [0, 0, 0] },
-            1117: { cost: [300000, 180000, 120000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Assistenti robot', bonus: [0, 0, 0] },
-            1118: { cost: [500000, 300000, 200000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Supercomputer', bonus: [0, 0, 0] }
+            1101: { cost: [5000, 2500, 500, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Ambasciatori intergalattici
+            1102: { cost: [7000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },  // Estrattori ad alto rendimento
+            1103: { cost: [15000, 10000, 5000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Propulsore a fusione
+            1104: { cost: [20000, 15000, 7500, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Generatore di campo mimetico
+            1105: { cost: [24750, 19800, 9900, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Nascondiglio Orbitale
+            1106: { cost: [35000, 25000, 15000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // AI di ricerca
+            1107: { cost: [70000, 40000, 20000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Terraformer ad alte prestazioni
+            1108: { cost: [80000, 50000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },  // Tecnologie di estrazione migliorate
+            1109: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Caccia leggero mk II
+            1110: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Incrociatore mk II
+            1111: { cost: [120000, 30000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Tecnologia di laboratorio migliorata
+            1112: { cost: [100000, 40000, 30000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Terraformer al plasma
+            1113: { cost: [200000, 100000, 100000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Propulsori a bassa temperatura
+            1114: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Bombardiere mk II
+            1115: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Corazzata mk II
+            1116: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Incrociatore da battaglia mk II
+            1117: { cost: [300000, 180000, 120000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Assistenti robot
+            1118: { cost: [500000, 300000, 200000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] }  // Supercomputer
         }
     },
     lf_rocktal: {
         type: 'lf_building',
         items: {
-            2001: { cost: [9, 3, 0, 0], factors: [1.2, 1.2, 0, 0], name: 'Enclave di Meditazione' },
-            2002: { cost: [7, 2, 0, 10], factors: [1.2, 1.2, 0, 1.03], name: 'Produzione di cristalli' },
-            2003: { cost: [40000, 10000, 15000, 15], factors: [1.3, 1.3, 1.3, 1.1], name: 'Tecnologicus Runarum' },
-            2004: { cost: [5000, 3800, 1000, 20], factors: [1.7, 1.7, 1.7, 1.35], name: 'Fucina delle Rune' },
-            2005: { cost: [50000, 40000, 50000, 60], factors: [1.65, 1.65, 1.65, 1.3], name: 'Orictorium' },
-            2006: { cost: [10000, 8000, 1000, 40], factors: [1.4, 1.4, 1.4, 1.1], name: 'Fusione magmatica' },
-            2007: { cost: [20000, 15000, 10000, 0], factors: [1.2, 1.2, 1.2, 0], name: 'Camera di Disgregazione' },
-            2008: { cost: [50000, 35000, 15000, 80], factors: [1.5, 1.5, 1.5, 1.3], name: 'Monolite' },
-            2009: { cost: [85000, 44000, 25000, 90], factors: [1.4, 1.4, 1.4, 1.1], name: 'Cristalleria' },
-            2010: { cost: [120000, 50000, 20000, 90], factors: [1.4, 1.4, 1.4, 1.1], name: 'Sintonizzatore di deuterio' },
-            2011: { cost: [250000, 150000, 100000, 120], factors: [1.8, 1.8, 1.8, 1.3], name: 'Centro di Mineralogia' },
-            2012: { cost: [250000, 125000, 125000, 100], factors: [1.5, 1.5, 1.5, 1.1], name: 'Impianto di Riciclaggio' }
+            2001: { cost: [9, 3, 0, 0], factors: [1.2, 1.2, 0, 0] },  // Enclave di Meditazione
+            2002: { cost: [7, 2, 0, 10], factors: [1.2, 1.2, 0, 1.03] },  // Produzione di cristalli
+            2003: { cost: [40000, 10000, 15000, 15], factors: [1.3, 1.3, 1.3, 1.1] },  // Tecnologicus Runarum
+            2004: { cost: [5000, 3800, 1000, 20], factors: [1.7, 1.7, 1.7, 1.35] },  // Fucina delle Rune
+            2005: { cost: [50000, 40000, 50000, 60], factors: [1.65, 1.65, 1.65, 1.3] },  // Orictorium
+            2006: { cost: [10000, 8000, 1000, 40], factors: [1.4, 1.4, 1.4, 1.1] },  // Fusione magmatica
+            2007: { cost: [20000, 15000, 10000, 0], factors: [1.2, 1.2, 1.2, 0] },  // Camera di Disgregazione
+            2008: { cost: [50000, 35000, 15000, 80], factors: [1.5, 1.5, 1.5, 1.3] },  // Monolite
+            2009: { cost: [85000, 44000, 25000, 90], factors: [1.4, 1.4, 1.4, 1.1] },  // Cristalleria
+            2010: { cost: [120000, 50000, 20000, 90], factors: [1.4, 1.4, 1.4, 1.1] },  // Sintonizzatore di deuterio
+            2011: { cost: [250000, 150000, 100000, 120], factors: [1.8, 1.8, 1.8, 1.3] },  // Centro di Mineralogia
+            2012: { cost: [250000, 125000, 125000, 100], factors: [1.5, 1.5, 1.5, 1.1] }  // Impianto di Riciclaggio
         }
     },
     lf_rocktal_res: {
         type: 'lf_research',
         items: {
-            2101: { cost: [10000, 6000, 1000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Batterie vulcaniche', bonus: [0, 0, 0] },
-            2102: { cost: [7500, 12500, 5000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Sondaggio acustico', bonus: [0, 0.0008, 0, 0, 0, 0] },
-            2103: { cost: [15000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Sistemi di pompaggio ad alta energia', bonus: [0, 0, 0.0008, 0, 0, 0] },
-            2104: { cost: [20000, 15000, 7500, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Espansione stiva (navi civili)', bonus: [0, 0, 0] },
-            2105: { cost: [25000, 20000, 10000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecniche estrattive magmatiche', nameEn: 'Magma-Powered Production', bonus: [0.0008, 0.0008, 0.0008, 0, 0, 0] },
-            2106: { cost: [50000, 50000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Centrali Geotermoelettriche', bonus: [0, 0, 0] },
-            2107: { cost: [70000, 40000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Sondaggio da alte profondita', nameEn: 'Depth Sounding', bonus: [0.0008, 0, 0, 0, 0, 0] },
-            2108: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Potenziamento da cristallo ionico (Caccia pesante)', bonus: [0, 0, 0] },
-            2109: { cost: [75000, 55000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Concentratore astrale', nameEn: 'Improved Stellarator', bonus: [0, 0, 0] },
-            2110: { cost: [85000, 40000, 35000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Punte di diamante irrobustite', nameEn: 'Hardened Diamond Drill Heads', bonus: [0.0008, 0, 0, 0, 0, 0] },
-            2111: { cost: [120000, 30000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologie minerarie sismiche', bonus: [0, 0.0008, 0, 0, 0, 0] },
-            2112: { cost: [100000, 40000, 30000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Sistema di pompaggio al magma', bonus: [0, 0, 0.0008, 0, 0, 0] },
-            2113: { cost: [200000, 100000, 100000, 0], factors: [1.2, 1.2, 1.2, 0], name: 'Moduli Cristalli ionici', nameEn: 'Ion Crystal Modules', bonus: [0, 0, 0] },
-            2114: { cost: [220000, 110000, 110000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Costruzione Base ottimizzata', bonus: [0, 0, 0] },
-            2115: { cost: [240000, 120000, 120000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Trasmettitore energetico Diamante', bonus: [0, 0, 0] },
-            2116: { cost: [250000, 250000, 250000, 0], factors: [1.4, 1.4, 1.4, 0], name: 'Miglioramento Scudo ossidiana', bonus: [0, 0, 0] },
-            2117: { cost: [500000, 300000, 200000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Scudi runici', bonus: [0, 0, 0] },
-            2118: { cost: [300000, 180000, 120000, 0], factors: [1.7, 1.7, 1.7, 0], name: 'Potenziamento Collezionista Rocktal', bonus: [0, 0, 0, 0, 0, 0, 0.002] }
+            2101: { cost: [10000, 6000, 1000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Batterie vulcaniche
+            2102: { cost: [7500, 12500, 5000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0.0008, 0, 0, 0, 0] },  // Sondaggio acustico
+            2103: { cost: [15000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0.0008, 0, 0, 0] },  // Sistemi di pompaggio ad alta energia
+            2104: { cost: [20000, 15000, 7500, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Espansione stiva (navi civili)
+            2105: { cost: [25000, 20000, 10000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0008, 0.0008, 0.0008, 0, 0, 0] },  // Tecniche estrattive magmatiche
+            2106: { cost: [50000, 50000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Centrali Geotermoelettriche
+            2107: { cost: [70000, 40000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0008, 0, 0, 0, 0, 0] },  // Sondaggio da alte profondita
+            2108: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Potenziamento da cristallo ionico (Caccia pesante)
+            2109: { cost: [75000, 55000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Concentratore astrale
+            2110: { cost: [85000, 40000, 35000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0008, 0, 0, 0, 0, 0] },  // Punte di diamante irrobustite
+            2111: { cost: [120000, 30000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0.0008, 0, 0, 0, 0] },  // Tecnologie minerarie sismiche
+            2112: { cost: [100000, 40000, 30000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0.0008, 0, 0, 0] },  // Sistema di pompaggio al magma
+            2113: { cost: [200000, 100000, 100000, 0], factors: [1.2, 1.2, 1.2, 0], bonus: [0, 0, 0] },  // Moduli Cristalli ionici
+            2114: { cost: [220000, 110000, 110000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Costruzione Base ottimizzata
+            2115: { cost: [240000, 120000, 120000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Trasmettitore energetico Diamante
+            2116: { cost: [250000, 250000, 250000, 0], factors: [1.4, 1.4, 1.4, 0], bonus: [0, 0, 0] },  // Miglioramento Scudo ossidiana
+            2117: { cost: [500000, 300000, 200000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Scudi runici
+            2118: { cost: [300000, 180000, 120000, 0], factors: [1.7, 1.7, 1.7, 0], bonus: [0, 0, 0, 0, 0, 0, 0.002] }  // Potenziamento Collezionista Rocktal
         }
     },
     lf_mecha: {
         type: 'lf_building',
         items: {
-            3001: { cost: [6, 2, 0, 0], factors: [1.21, 1.21, 0, 0], name: 'Linea di produzione' },
-            3002: { cost: [5, 2, 0, 8], factors: [1.18, 1.18, 0, 1.02], name: 'Fabbrica Celle a fusione' },
-            3003: { cost: [30000, 20000, 10000, 13], factors: [1.3, 1.3, 1.3, 1.08], name: 'Centro Ricerca Robotica' },
-            3004: { cost: [5000, 3800, 1000, 10], factors: [1.8, 1.8, 1.8, 1.2], name: 'Network Aggiornamento' },
-            3005: { cost: [50000, 40000, 50000, 40], factors: [1.8, 1.8, 1.8, 1.2], name: 'Centro Calcolo Quantistico' },
-            3006: { cost: [7500, 7000, 1000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Centro Assemblaggio Automatizzato' },
-            3007: { cost: [35000, 15000, 10000, 40], factors: [1.5, 1.5, 1.5, 1.05], name: 'Trasformatore ad alta potenza', nameEn: 'High-Performance Transformer' },
-            3008: { cost: [50000, 20000, 30000, 40], factors: [1.07, 1.07, 1.07, 1.01], name: 'Linea di produzione Micochip' },
-            3009: { cost: [100000, 10000, 3000, 80], factors: [1.14, 1.14, 1.14, 1.04], name: 'Sala Catena di Montaggio' },
-            3010: { cost: [100000, 40000, 20000, 60], factors: [1.5, 1.5, 1.5, 1.1], name: 'Sintetizzatore Alte prestazioni' },
-            3011: { cost: [55000, 50000, 30000, 70], factors: [1.5, 1.5, 1.5, 1.05], name: 'Produzione di massa di chip', nameEn: 'Chip Mass Production' },
-            3012: { cost: [250000, 125000, 125000, 100], factors: [1.4, 1.4, 1.4, 1.05], name: 'Nanobot Riparazione' }
+            3001: { cost: [6, 2, 0, 0], factors: [1.21, 1.21, 0, 0] },  // Linea di produzione
+            3002: { cost: [5, 2, 0, 8], factors: [1.18, 1.18, 0, 1.02] },  // Fabbrica Celle a fusione
+            3003: { cost: [30000, 20000, 10000, 13], factors: [1.3, 1.3, 1.3, 1.08] },  // Centro Ricerca Robotica
+            3004: { cost: [5000, 3800, 1000, 10], factors: [1.8, 1.8, 1.8, 1.2] },  // Network Aggiornamento
+            3005: { cost: [50000, 40000, 50000, 40], factors: [1.8, 1.8, 1.8, 1.2] },  // Centro Calcolo Quantistico
+            3006: { cost: [7500, 7000, 1000, 0], factors: [1.3, 1.3, 1.3, 0] },  // Centro Assemblaggio Automatizzato
+            3007: { cost: [35000, 15000, 10000, 40], factors: [1.5, 1.5, 1.5, 1.05] },  // Trasformatore ad alta potenza
+            3008: { cost: [50000, 20000, 30000, 40], factors: [1.07, 1.07, 1.07, 1.01] },  // Linea di produzione Micochip
+            3009: { cost: [100000, 10000, 3000, 80], factors: [1.14, 1.14, 1.14, 1.04] },  // Sala Catena di Montaggio
+            3010: { cost: [100000, 40000, 20000, 60], factors: [1.5, 1.5, 1.5, 1.1] },  // Sintetizzatore Alte prestazioni
+            3011: { cost: [55000, 50000, 30000, 70], factors: [1.5, 1.5, 1.5, 1.05] },  // Produzione di massa di chip
+            3012: { cost: [250000, 125000, 125000, 100], factors: [1.4, 1.4, 1.4, 1.05] }  // Nanobot Riparazione
         }
     },
     lf_mecha_res: {
         type: 'lf_research',
         items: {
-            3101: { cost: [10000, 6000, 1000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologia Catalizzatore', bonus: [0, 0, 0.0008, 0, 0, 0] },
-            3102: { cost: [7500, 12500, 5000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Unita al plasma', bonus: [0, 0, 0] },
-            3103: { cost: [15000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Modulo Efficienza', bonus: [0, 0, 0] },
-            3104: { cost: [20000, 15000, 7500, 0], factors: [1.3, 1.3, 1.3, 0], name: 'IA deposito', bonus: [0, 0, 0] },
-            3105: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Revisione generale (Caccia leggero)', bonus: [0, 0, 0] },
-            3106: { cost: [50000, 50000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Linee di trasporto automatizzate', nameEn: 'Automated Transport Lines', bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
-            3107: { cost: [70000, 40000, 20000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'IA Droni migliorata', bonus: [0, 0, 0] },
-            3108: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnica sperimentale Rigenerazione', bonus: [0, 0, 0] },
-            3109: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Revisione generale (Incrociatore)', bonus: [0, 0, 0] },
-            3110: { cost: [85000, 40000, 35000, 0], factors: [1.2, 1.2, 1.2, 0], name: 'Pilota automatico Slingshot', bonus: [0, 0, 0] },
-            3111: { cost: [120000, 30000, 25000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Superconduttore Alta temperatura', bonus: [0, 0, 0] },
-            3112: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Revisione generale (Nave da battaglia)', bonus: [0, 0, 0] },
-            3113: { cost: [200000, 100000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Intelligenza collettiva artificiale', nameEn: 'Artificial Swarm Intelligence', bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
-            3114: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Revisione generale (Incrociatore da battaglia)', bonus: [0, 0, 0] },
-            3115: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Revisione generale (Bombardiere)', bonus: [0, 0, 0] },
-            3116: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Revisione generale (Corazzata)', bonus: [0, 0, 0] },
-            3117: { cost: [500000, 300000, 200000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologia Armi sperimentale', bonus: [0, 0, 0] },
-            3118: { cost: [300000, 180000, 120000, 0], factors: [1.7, 1.7, 1.7, 0], name: 'Rinforzo generale Mecha', bonus: [0, 0, 0] }
+            3101: { cost: [10000, 6000, 1000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0.0008, 0, 0, 0] },  // Tecnologia Catalizzatore
+            3102: { cost: [7500, 12500, 5000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Unita al plasma
+            3103: { cost: [15000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Modulo Efficienza
+            3104: { cost: [20000, 15000, 7500, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // IA deposito
+            3105: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Revisione generale (Caccia leggero)
+            3106: { cost: [50000, 50000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },  // Linee di trasporto automatizzate
+            3107: { cost: [70000, 40000, 20000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // IA Droni migliorata
+            3108: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Tecnica sperimentale Rigenerazione
+            3109: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Revisione generale (Incrociatore)
+            3110: { cost: [85000, 40000, 35000, 0], factors: [1.2, 1.2, 1.2, 0], bonus: [0, 0, 0] },  // Pilota automatico Slingshot
+            3111: { cost: [120000, 30000, 25000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Superconduttore Alta temperatura
+            3112: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Revisione generale (Nave da battaglia)
+            3113: { cost: [200000, 100000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },  // Intelligenza collettiva artificiale
+            3114: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Revisione generale (Incrociatore da battaglia)
+            3115: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Revisione generale (Bombardiere)
+            3116: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Revisione generale (Corazzata)
+            3117: { cost: [500000, 300000, 200000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Tecnologia Armi sperimentale
+            3118: { cost: [300000, 180000, 120000, 0], factors: [1.7, 1.7, 1.7, 0], bonus: [0, 0, 0] }  // Rinforzo generale Mecha
         }
     },
     lf_kaelesh: {
         type: 'lf_building',
         items: {
-            4001: { cost: [4, 3, 0, 0], factors: [1.21, 1.21, 0, 0], name: 'Rifugio' },
-            4002: { cost: [6, 3, 0, 9], factors: [1.2, 1.2, 0, 1.02], name: 'Condensatore Antimateria' },
-            4003: { cost: [20000, 15000, 15000, 10], factors: [1.3, 1.3, 1.3, 1.08], name: 'Camera Vortex' },
-            4004: { cost: [7500, 5000, 800, 15], factors: [1.8, 1.8, 1.8, 1.3], name: 'Sale della Conoscenza' },
-            4005: { cost: [60000, 30000, 50000, 30], factors: [1.8, 1.8, 1.8, 1.3], name: 'Forum della Trascendenza' },
-            4006: { cost: [8500, 5000, 3000, 0], factors: [1.25, 1.25, 1.25, 0], name: 'Convettore Antimateria' },
-            4007: { cost: [15000, 15000, 5000, 0], factors: [1.2, 1.2, 1.2, 0], name: 'Laboratorio Clonazione', nameEn: 'Cloning Laboratory' },
-            4008: { cost: [75000, 25000, 30000, 30], factors: [1.05, 1.05, 1.05, 1.03], name: 'Acceleratore Crisalide' },
-            4009: { cost: [87500, 25000, 30000, 40], factors: [1.2, 1.2, 1.2, 1.02], name: 'Biomodificatore' },
-            4010: { cost: [150000, 30000, 30000, 140], factors: [1.4, 1.4, 1.4, 1.05], name: 'Modulatore psionico' },
-            4011: { cost: [75000, 50000, 55000, 90], factors: [1.2, 1.2, 1.2, 1.04], name: 'Sala Fabbricazione Navi' },
-            4012: { cost: [500000, 250000, 250000, 100], factors: [1.4, 1.4, 1.4, 1.05], name: 'Soprarifrattore' }
+            4001: { cost: [4, 3, 0, 0], factors: [1.21, 1.21, 0, 0] },  // Rifugio
+            4002: { cost: [6, 3, 0, 9], factors: [1.2, 1.2, 0, 1.02] },  // Condensatore Antimateria
+            4003: { cost: [20000, 15000, 15000, 10], factors: [1.3, 1.3, 1.3, 1.08] },  // Camera Vortex
+            4004: { cost: [7500, 5000, 800, 15], factors: [1.8, 1.8, 1.8, 1.3] },  // Sale della Conoscenza
+            4005: { cost: [60000, 30000, 50000, 30], factors: [1.8, 1.8, 1.8, 1.3] },  // Forum della Trascendenza
+            4006: { cost: [8500, 5000, 3000, 0], factors: [1.25, 1.25, 1.25, 0] },  // Convettore Antimateria
+            4007: { cost: [15000, 15000, 5000, 0], factors: [1.2, 1.2, 1.2, 0] },  // Laboratorio Clonazione
+            4008: { cost: [75000, 25000, 30000, 30], factors: [1.05, 1.05, 1.05, 1.03] },  // Acceleratore Crisalide
+            4009: { cost: [87500, 25000, 30000, 40], factors: [1.2, 1.2, 1.2, 1.02] },  // Biomodificatore
+            4010: { cost: [150000, 30000, 30000, 140], factors: [1.4, 1.4, 1.4, 1.05] },  // Modulatore psionico
+            4011: { cost: [75000, 50000, 55000, 90], factors: [1.2, 1.2, 1.2, 1.04] },  // Sala Fabbricazione Navi
+            4012: { cost: [500000, 250000, 250000, 100], factors: [1.4, 1.4, 1.4, 1.05] }  // Soprarifrattore
         }
     },
     lf_kaelesh_res: {
         type: 'lf_research',
         items: {
-            4101: { cost: [10000, 6000, 1000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Recupero calore', bonus: [0, 0, 0.0008, 0, 0, 0] },
-            4102: { cost: [7500, 12500, 5000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologia Processo al solfuro', bonus: [0, 0, 0] },
-            4103: { cost: [15000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Network psionico', bonus: [0, 0, 0] },
-            4104: { cost: [20000, 15000, 7500, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Raggio di trazione telecinetico', bonus: [0, 0, 0] },
-            4105: { cost: [25000, 20000, 10000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Tecnologia Sensori migliorata', bonus: [0, 0, 0] },
-            4106: { cost: [50000, 50000, 20000, 0], factors: [1.3, 1.3, 1.3, 0], name: 'Compattatore neuromodulare', bonus: [0, 0, 0] },
-            4107: { cost: [70000, 40000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Interfaccia neurologica', bonus: [0, 0, 0] },
-            4108: { cost: [80000, 50000, 20000, 0], factors: [1.2, 1.2, 1.2, 0], name: 'Network di analisi superglobale', bonus: [0, 0, 0] },
-            4109: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Overclocking (Caccia pesante)', bonus: [0, 0, 0] },
-            4110: { cost: [85000, 40000, 35000, 0], factors: [1.2, 1.2, 1.2, 0], name: 'Sistema Potenziamento telecinetico', bonus: [0, 0, 0] },
-            4111: { cost: [120000, 30000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Sesto senso', bonus: [0, 0, 0] },
-            4112: { cost: [100000, 40000, 30000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Armonizzatore psicologico', nameEn: 'Psychoharmoniser', bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
-            4113: { cost: [200000, 100000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Intelligenza collettiva efficiente', bonus: [0, 0, 0] },
-            4114: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Overclocking (Cargo pesante)', bonus: [0, 0, 0] },
-            4115: { cost: [240000, 120000, 120000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Sensori Gravita', bonus: [0, 0, 0] },
-            4116: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Overclocking (Nave da battaglia)', bonus: [0, 0, 0] },
-            4117: { cost: [500000, 300000, 200000, 0], factors: [1.5, 1.5, 1.5, 0], name: 'Matrice Protezione psionica', bonus: [0, 0, 0] },
-            4118: { cost: [300000, 180000, 120000, 0], factors: [1.7, 1.7, 1.7, 0], name: 'Rinforzo Esploratore Kaelesh', bonus: [0, 0, 0] }
+            4101: { cost: [10000, 6000, 1000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0.0008, 0, 0, 0] },  // Recupero calore
+            4102: { cost: [7500, 12500, 5000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Tecnologia Processo al solfuro
+            4103: { cost: [15000, 10000, 5000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Network psionico
+            4104: { cost: [20000, 15000, 7500, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Raggio di trazione telecinetico
+            4105: { cost: [25000, 20000, 10000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Tecnologia Sensori migliorata
+            4106: { cost: [50000, 50000, 20000, 0], factors: [1.3, 1.3, 1.3, 0], bonus: [0, 0, 0] },  // Compattatore neuromodulare
+            4107: { cost: [70000, 40000, 20000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Interfaccia neurologica
+            4108: { cost: [80000, 50000, 20000, 0], factors: [1.2, 1.2, 1.2, 0], bonus: [0, 0, 0] },  // Network di analisi superglobale
+            4109: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Overclocking (Caccia pesante)
+            4110: { cost: [85000, 40000, 35000, 0], factors: [1.2, 1.2, 1.2, 0], bonus: [0, 0, 0] },  // Sistema Potenziamento telecinetico
+            4111: { cost: [120000, 30000, 25000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Sesto senso
+            4112: { cost: [100000, 40000, 30000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },  // Armonizzatore psicologico
+            4113: { cost: [200000, 100000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Intelligenza collettiva efficiente
+            4114: { cost: [160000, 120000, 50000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Overclocking (Cargo pesante)
+            4115: { cost: [240000, 120000, 120000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Sensori Gravita
+            4116: { cost: [320000, 240000, 100000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Overclocking (Nave da battaglia)
+            4117: { cost: [500000, 300000, 200000, 0], factors: [1.5, 1.5, 1.5, 0], bonus: [0, 0, 0] },  // Matrice Protezione psionica
+            4118: { cost: [300000, 180000, 120000, 0], factors: [1.7, 1.7, 1.7, 0], bonus: [0, 0, 0] }  // Rinforzo Esploratore Kaelesh
         }
     },
 
@@ -259,28 +259,6 @@ export const OGAME_DB = {
             "large_shield_dome": { "cost": [50000, 50000, 0], "f": 1, "type": "unit" },
             "interplanetary_missile": { "cost": [12500, 2500, 10000], "f": 1, "type": "unit" },
             "antiballistic_missile": { "cost": [8000, 0, 2000], "f": 1, "type": "unit" }
-        }
-    },
-    premium_items_legacy: {
-        items: {
-            metal_booster_bronze: { cost: 2500, type: "booster" },
-            metal_booster_silver: { cost: 8500, type: "booster" },
-            metal_booster_gold: { cost: 25000, type: "booster" },
-            crystal_booster_bronze: { cost: 2500, type: "booster" },
-            crystal_booster_silver: { cost: 8500, type: "booster" },
-            crystal_booster_gold: { cost: 25000, type: "booster" },
-            deut_booster_bronze: { cost: 2500, type: "booster" },
-            deut_booster_silver: { cost: 8500, type: "booster" },
-            deut_booster_gold: { cost: 25000, type: "booster" },
-            kraken_bronze: { cost: 2500, type: "reducer" },
-            kraken_silver: { cost: 8500, type: "reducer" },
-            kraken_gold: { cost: 25000, type: "reducer" },
-            detroid_bronze: { cost: 2500, type: "reducer" },
-            detroid_silver: { cost: 8500, type: "reducer" },
-            detroid_gold: { cost: 25000, type: "reducer" },
-            newtron_bronze: { cost: 2500, type: "reducer" },
-            newtron_silver: { cost: 8500, type: "reducer" },
-            newtron_gold: { cost: 25000, type: "reducer" }
         }
     }
 };
@@ -522,7 +500,7 @@ export const RES_AMP_PCTS = [15, 20, 25, 30, 40];
 export const LF_PRODUCTION_RESEARCH = ['humans', 'rocktal', 'mecha', 'kaelesh'].flatMap(lf =>
     Object.entries(OGAME_DB[`lf_${lf}_res`]?.items || {})
         .filter(([, item]) => item.bonus && ((item.bonus[0] || 0) > 0 || (item.bonus[6] || 0) > 0))
-        .map(([id, item]) => ({ id, name: item.name || id, bonus: item.bonus, species: lf, tier: parseInt(id) % 100 }))
+        .map(([id, item]) => ({ id, bonus: item.bonus, species: lf, tier: parseInt(id) % 100 }))
 ).sort((a, b) => a.tier - b.tier);
 
 // Edifici LF che amplificano tutte le ricerche del pianeta (formula additiva OGame,
@@ -534,11 +512,11 @@ export const LF_RESEARCH_BOOST_BUILDINGS = {
     kaelesh: { '4007': 0.0025 }                  // Laboratorio di clonazione
 };
 export const LF_BOOST_BUILDING_LIST = Object.entries(LF_RESEARCH_BOOST_BUILDINGS).flatMap(([lf, rates]) =>
-    Object.keys(rates).map(id => ({ id, name: OGAME_DB[`lf_${lf}`]?.items?.[id]?.name || id, species: lf }))
+    Object.keys(rates).map(id => ({ id, species: lf }))
 );
 // Sconti dello shop sui pacchetti risorse (stessi valori in Pack Exchange e Production Planner)
 export const SHOP_PACK_DISCOUNTS = [0, 20, 30];
-export const DM_PAYMENT_BONUS_PER_EUR = 1000;
+const DM_PAYMENT_BONUS_PER_EUR = 1000;
 
 // MO effettiva di un taglio dati i bonus attivi.
 export const dmPackageAmount = (pkg, { paymentBonus = true, eventBonus = 0 } = {}) => {

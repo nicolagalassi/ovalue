@@ -3,6 +3,21 @@
 Tutte le modifiche degne di nota a questo progetto sono documentate qui.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## OValue Exporter — [4.8.1]
+
+### Corretto
+- **Nomi di pianeti e giocatori sempre mostrati come testo** nel pannello: un nome che
+  contiene HTML non viene più interpretato.
+- **Memoria del sito piena su ovalue.net**: i dati arrivano comunque alla scheda aperta,
+  invece di interrompere la sincronizzazione.
+- **Universi a velocità 1**: `serverData.xml` viene letto una volta sola per universo.
+  Prima la richiesta ripartiva a ogni pagina.
+- **Elenco universi illeggibile** nella memoria di Tampermonkey: viene ricreato invece di
+  bloccare lo script.
+- Il pulsante "↻ Aggiorna Dati" torna sempre attivo, anche dopo un errore.
+
+Formato dei dati invariato: OValue legge anche quelli della 4.8.0.
+
 ## OValue Exporter — [4.8.0]
 
 ### Corretto
@@ -251,6 +266,20 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   riferimento ad `AGENTS.md`.
 
 ## App OValue
+
+### Prestazioni, SEO e qualità
+- **Caricamento più leggero**: si scarica solo la lingua in uso, le immagini sono in WebP e
+  le statistiche partono dopo il caricamento. Tolto lo script del widget Ko-fi, che non mostrava nulla: i link restano.
+- **Ogni pagina ha il proprio HTML pronto**, con titolo, descrizione, indirizzo canonico,
+  anteprima per i social e contenuto leggibile senza JavaScript.
+- **Sitemap e robots.txt generati dalla build** su `ovalue.net`; prima la sitemap indicava un
+  dominio inesistente. Gli indirizzi sbagliati rispondono con un vero 404.
+- **Telefono**: controlli da almeno 44 px, nessuno scorrimento orizzontale.
+- **Tedesco e francese completi**, con i nomi ufficiali del gioco.
+- **Profili illeggibili**: l'app parte comunque e conserva una copia dei dati originali.
+- Le immagini dello Shop sono disponibili offline dopo averle viste una volta.
+- Rimossi codice, testi e dipendenze inutilizzati. Nuovi test su exporter, traduzioni, peso
+  e SEO della build.
 
 ### Aggiunto
 - **Shopping List: categoria "Anomalie e Orion"** con i 16 item del Project Orion presi dallo

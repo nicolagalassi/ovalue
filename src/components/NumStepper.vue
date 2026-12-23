@@ -45,7 +45,21 @@ const onInput = (e) => {
 @media (hover: hover) and (pointer: fine) {
   .ns-btn:hover:not(:disabled) { color: theme('colors.slate.100'); background: rgb(255 255 255 / 0.06); }
 }
-@media (pointer: coarse) { .ns-btn { width: 1.75rem; } .num-stepper input { padding-inline: 1.9rem !important; } }
+/* Touch: pulsanti da 44px. Dove il campo è troppo stretto per tenerli ai lati del
+   numero (schede pianeta sul telefono) vanno sotto, affiancati. */
+@media (pointer: coarse) {
+  .num-stepper { container-type: inline-size; }
+  .num-stepper.w-24, .num-stepper.w-28 { width: 9.25rem; }
+  .ns-btn { width: 44px; }
+  .num-stepper input { padding-inline: 44px !important; }
+  @container (max-width: 143px) {
+    .ns-btn { top: auto; bottom: 0; transform: none; width: calc(50% + 3px); min-width: 0; height: 44px; }
+    .ns-btn:active:not(:disabled) { transform: scale(0.92); }
+    .ns-btn.left-0\.5 { left: -3px; }
+    .ns-btn.right-0\.5 { right: -3px; }
+    .num-stepper input { padding-inline: 4px !important; margin-bottom: 44px; }
+  }
+}
 /* niente frecce native: ci sono − e + */
 .num-stepper input::-webkit-outer-spin-button, .num-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .num-stepper input[type=number] { -moz-appearance: textfield; appearance: textfield; }

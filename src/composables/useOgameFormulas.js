@@ -1,19 +1,7 @@
 import { OGAME_DB, LF_RESEARCH_BOOST_BUILDINGS } from '../data/ogame_db';
-
-// Numeri interi con separatore delle migliaia sempre presente: in it-IT Intl non raggruppa
-// i numeri a 4 cifre ("7500" accanto a "28.000" nelle colonne).
-const NUM_FMT = new Intl.NumberFormat('it-IT', { useGrouping: 'always' });
-export const formatInt = (n) => NUM_FMT.format(Math.floor(n));
-// Percentuali e decimali con la virgola italiana e un numero fisso di cifre
-export const formatPct = (v, d = 2) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v || 0);
+import { formatInt } from './numberFormat';
 
 export function useOgameFormulas() {
-    
-    // Formatter numeri (es. 1.000.000)
-    const formatNum = (n) => {
-        return NUM_FMT.format(Math.floor(n));
-    };
-
     // Calcolo Produzione Base Miniera (Identico al vecchio script)
     // mineBase = 30 * Eco * PosMult * Lvl * 1.1^Lvl
     const calcMineProduction = (level, ecoSpeed, posMult) => {
@@ -133,7 +121,7 @@ export function useOgameFormulas() {
         return cost;
     };
 
-    const getBuildCostLF = (techID, techLevelFrom, techLevelTo, techData, rsrLabLevel, bldCostRdc) => {
+    const getBuildCostLF = (techID, techLevelFrom, techLevelTo, techData, rsrLabLevel) => {
         let totalCost = [0, 0, 0];
         const id = parseInt(techID);
         const itemData = techData[techID];
@@ -254,7 +242,7 @@ export function useOgameFormulas() {
     };
 
     return {
-        formatNum,
+        formatNum: formatInt,
         calcMineProduction,
         getPosMult,
         calcCrawlerCap,

@@ -1,7 +1,7 @@
-// Foto ridotte dei dati exporter per la diagnostica (syncDiagnostics.js):
+// Foto ridotte dei dati exporter per la diagnostica (syncReport.js):
 // ultime 2 per server, deduplicate per contenuto, incluse nel report.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { loadFixture, profileFromFixture } from './helpers';
+import { profileFromFixture } from './helpers';
 
 const store = new Map();
 globalThis.localStorage = {
@@ -11,10 +11,8 @@ globalThis.localStorage = {
     clear: () => store.clear()
 };
 
-const { useSyncDiagnostics, generateDiagnosticReport } = await import('../src/composables/syncDiagnostics');
-const { recordExporterSnapshot } = useSyncDiagnostics();
+const { recordExporterSnapshot, generateDiagnosticReport } = await import('../src/composables/syncReport');
 
-const SRV = 's1-it.ogame.gameforge.com';
 let n = 0;
 const fresh = () => {
     // server diverso per test: lo stato del modulo è condiviso

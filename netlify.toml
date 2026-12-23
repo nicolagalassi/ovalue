@@ -2,9 +2,5 @@
   publish = "dist"
   command = "npm run build"
 
-# Redirect rules live here and not in public/_redirects: Cloudflare (wrangler.jsonc) reads a
-# _redirects file in dist/. On Cloudflare the same behaviour comes from not_found_handling (SPA).
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Nessuna regola di redirect: la build scrive un file HTML per ogni rotta e 404.html per
+# gli indirizzi sconosciuti (scripts/prerender.js). Netlify li serve da solo.

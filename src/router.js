@@ -1,59 +1,60 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHistory, createMemoryHistory } from 'vue-router';
 
-// 1. PERFORMANCE: Lazy Loading
-// Invece di importare tutto all'inizio, carichiamo i componenti solo quando servono.
-// Rimuovi gli import statici:
-// import Home from './views/Home.vue';
-// import MetalCalc from './views/MetalCalc.vue';
-// import PackCalc from './views/PackCalc.vue';
-
-const routes = [
-    { 
-        path: '/', 
-        component: () => import('./views/Home.vue'), // Lazy Load
-        meta: { 
-            title: 'OValue - OGame Tools Suite',
-            description: 'Calcolatori avanzati per OGame: Produzione miniere, Crawler, e Pack Exchange ottimizzato.'
+// `view` serve al prerender (scripts/prerender.js) per sapere quali file precaricare.
+// title e description finiscono nell'HTML di ogni pagina e nella sitemap.
+export const routes = [
+    {
+        path: '/',
+        component: () => import('./views/Home.vue'),
+        meta: {
+            view: 'Home',
+            title: 'OValue: calcolatori e strumenti per OGame',
+            description: 'Strumenti gratuiti per OGame: produzione delle miniere di metallo, pacchetti di risorse, Shopping List in Materia Oscura e piano di sviluppo. Senza registrazione.'
         }
     },
-    { 
-        path: '/metal', 
+    {
+        path: '/metal',
         component: () => import('./views/MetalCalc.vue'),
-        meta: { 
-            title: 'Production Core - OValue',
-            description: 'Ottimizza la produzione delle tue miniere, calcola il bonus plasma, item e crawlers.'
+        meta: {
+            view: 'MetalCalc',
+            title: 'Production Core: calcolo produzione metallo OGame - OValue',
+            description: 'Calcola la produzione giornaliera di metallo di ogni pianeta OGame con plasma, crawler, amplificatori, classe, ufficiali e bonus Forme di Vita.'
         }
     },
-    { 
-        path: '/pack', 
+    {
+        path: '/pack',
         component: () => import('./views/PackCalc.vue'),
-        meta: { 
-            title: 'Pack Exchange - OValue',
-            description: 'Calcolatore costi costruzioni e convertitore risorse in pacchetti MO (Dark Matter).'
+        meta: {
+            view: 'PackCalc',
+            title: 'Pack Exchange: costi OGame in pacchetti e MO - OValue',
+            description: 'Converti il costo di edifici, ricerche e navi di OGame in pacchetti di risorse e Materia Oscura, e scopri quando conviene aprire i pacchetti.'
         }
     },
     {
         path: '/shopping',
         component: () => import('./views/ShoppingList.vue'),
         meta: {
-            title: 'Shopping List - OValue',
-            description: 'Crea una lista della spesa per strutture, navi e ricerche e calcola il costo totale in risorse.'
+            view: 'ShoppingList',
+            title: 'Shopping List: prezzi dello Shop OGame in MO - OValue',
+            description: 'Tutti gli oggetti dello Shop di OGame con i prezzi in Materia Oscura: componi il carrello, applica sconti ed eventi e vedi il costo totale.'
         }
     },
     {
         path: '/strategy',
         component: () => import('./views/StrategyView.vue'),
         meta: {
-            title: 'Production Planner - OValue',
-            description: 'Pianifica la strategia ottimale per aumentare la produzione di metallo: miniere, plasma, edifici LF e crawlers.'
+            view: 'StrategyView',
+            title: 'Production Planner: piano di sviluppo OGame - OValue',
+            description: 'Imposta un obiettivo di metallo al giorno e ottieni la sequenza più conveniente di miniere, plasma, edifici e ricerche Forme di Vita per OGame.'
         }
     },
     {
         path: '/settings',
         component: () => import('./views/SettingsView.vue'),
         meta: {
-            title: 'Impostazioni - OValue',
-            description: 'Gestisci profili, sincronizzazione e preferenze di OValue.'
+            view: 'SettingsView',
+            title: 'Impostazioni, profili e segnalazioni - OValue',
+            description: 'Gestisci i profili di OValue, la sincronizzazione con lo script Exporter, i backup e la lingua, oppure invia una segnalazione.'
         }
     },
     {
@@ -61,46 +62,32 @@ const routes = [
         name: 'NotFound',
         component: () => import('./views/NotFound.vue'),
         meta: {
-            title: '404 - Pagina Non Trovata - OValue',
+            view: 'NotFound',
+            title: 'Pagina non trovata - OValue',
             description: 'La pagina che stai cercando non esiste.'
         }
     }
 ];
 
 const router = createRouter({
-    history: createWebHistory(),
+    history: import.meta.env.SSR ? createMemoryHistory() : createWebHistory(),
     routes,
-    // 2. USABILITY: Torna in cima alla pagina quando cambi rotta
     scrollBehavior(to, from, savedPosition) {
-        if (savedPosition) {
-            return savedPosition;
-        } else if (to.hash) {
-            // Link diretti a una sezione (es. /settings#support), sotto l'header fisso
-            return { el: to.hash, top: 72, behavior: 'smooth' };
-        } else {
-            return { top: 0 };
-        }
-    },
-});
-
-// 3. SEO: Aggiornamento dinamico dei Meta Tag
-router.beforeEach((to, from, next) => {
-    // Aggiorna il titolo del documento
-    document.title = to.meta.title || 'OValue';
-
-    // Aggiorna la meta description
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-        metaDesc.setAttribute('content', to.meta.description || 'OGame Tools');
-    } else {
-        // Se non esiste, creala (utile se manca in index.html)
-        const meta = document.createElement('meta');
-        meta.name = "description";
-        meta.content = to.meta.description || 'OGame Tools';
-        document.head.appendChild(meta);
+        if (savedPosition) return savedPosition;
+        // Link diretti a una sezione (es. /settings#support), sotto l'header fisso
+        if (to.hash) return { el: to.hash, top: 72, behavior: 'smooth' };
+        return { top: 0 };
     }
-
-    next();
 });
+
+// Navigando dentro l'app l'HTML non cambia: titolo, descrizione e URL canonico si aggiornano qui.
+if (!import.meta.env.SSR) {
+    router.afterEach((to) => {
+        document.title = to.meta.title;
+        document.querySelector('meta[name="description"]')?.setAttribute('content', to.meta.description);
+        const canonical = document.querySelector('link[rel="canonical"]');
+        if (to.name !== 'NotFound') canonical?.setAttribute('href', `https://ovalue.net${to.path}`);
+    });
+}
 
 export default router;

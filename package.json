@@ -26,8 +26,7 @@
   },
   "overrides": {
     "workbox-build": {
-      "glob": "^15.0.10",
-      "minimatch": "^11.0.22"
+      "glob": "^15.0.10"
     }
   }
 }

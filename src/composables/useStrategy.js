@@ -16,7 +16,7 @@
 // Lo stato è una *copia indipendente* del profilo attivo: il planner non scrive
 // mai sul profilo, espone solo i risultati.
 
-import { OGAME_DB } from '../data/ogame_db';
+import { OGAME_DB, planDmPurchase } from '../data/ogame_db';
 import { useOgameFormulas } from './useOgameFormulas';
 
 const { calcPlanetMetalProduction, getBuildCostLF, calcLFResearchBonus, calcPlanetLFContribution, lfFromResearch } = useOgameFormulas();
@@ -537,15 +537,6 @@ export const runPlanner = (initialState, options = {}) => {
 };
 
 // ───── Conversione MO/€ ──────────────────────────────────────────────────
-const basePacks = [
-    { cost: 200, amount: 5100000 },
-    { cost: 100, amount: 2525000 },
-    { cost: 50,  amount: 1140000 },
-    { cost: 25,  amount:  480000 },
-    { cost: 10,  amount:  150000 },
-    { cost: 5,   amount:   60000 }
-];
-
 export const computeEuroCost = (packsNeeded, shop = {}) => {
     const basePackPrice = 60000;
     const discountFactor = 1 - ((parseInt(shop.shopDiscount) || 0) / 100);
@@ -553,31 +544,8 @@ export const computeEuroCost = (packsNeeded, shop = {}) => {
     const totalMO = Math.ceil(packsNeeded) * moPerPack;
     if (totalMO <= 0) return { totalMO: 0, totalEuro: 0, packList: [] };
 
-    const bonusMult = 1 + ((parseInt(shop.moBonus) || 0) / 100);
-    const hasPaymentBonus = !!shop.paymentBonus;
-    const currentPacks = basePacks.map(p => {
-        let amt = p.amount;
-        if (hasPaymentBonus) amt += (p.cost * 1000);
-        return { cost: p.cost, amount: Math.floor(amt * bonusMult) };
-    });
-
-    const findBest = (target, packs) => {
-        if (target <= 0) return { totalCost: 0, packList: [] };
-        const cur = packs[0];
-        const countA = Math.ceil(target / cur.amount);
-        if (packs.length === 1) return { totalCost: countA * cur.cost, packList: [{ count: countA, pack: cur }] };
-        const countB = Math.floor(target / cur.amount);
-        const sub = findBest(target - countB * cur.amount, packs.slice(1));
-        const costB = countB * cur.cost + sub.totalCost;
-        if (countA * cur.cost <= costB) return { totalCost: countA * cur.cost, packList: [{ count: countA, pack: cur }] };
-        const listB = [...sub.packList];
-        if (countB > 0) listB.push({ count: countB, pack: cur });
-        return { totalCost: costB, packList: listB };
-    };
-
-    const res = findBest(totalMO, currentPacks);
-    res.packList.sort((a, b) => b.pack.cost - a.pack.cost);
-    return { totalMO, totalEuro: res.totalCost, packList: res.packList };
+    const { totalCost, packList } = planDmPurchase(totalMO, { paymentBonus: !!shop.paymentBonus, eventBonus: shop.moBonus });
+    return { totalMO, totalEuro: totalCost, packList };
 };
 
 // ───── Costruzione stato iniziale dal profilo ─────────────────────────────

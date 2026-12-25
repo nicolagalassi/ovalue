@@ -267,6 +267,14 @@ Formato dei dati invariato: OValue legge anche quelli della 4.8.0.
 
 ## App OValue
 
+### Bonus MO
+- **Nuovi bonus evento MO: +70%, +140% e +150%**, in Pack Exchange, Production Planner e
+  Shopping List.
+- Tagli in euro e formula della MO sono ora in un solo punto (`src/data/ogame_db.js`), prima
+  erano ripetuti in tre strumenti.
+- **Corretto 1 MO in meno** sui tagli da 100 e 200 € con bonus +40% o +130% e bonus pagamento.
+- **Pack Exchange**: le MO acquistate erano indicate con «€» invece che con «MO».
+
 ### Prestazioni, SEO e qualità
 - **Caricamento più leggero**: si scarica solo la lingua in uso, le immagini sono in WebP e
   le statistiche partono dopo il caricamento. Tolto lo script del widget Ko-fi, che non mostrava nulla: i link restano.

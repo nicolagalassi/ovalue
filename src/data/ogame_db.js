@@ -474,7 +474,7 @@ export const SHOP_ITEMS = {
 };
 
 // ── Pacchetti Materia Oscura (tagli acquistabili) ────────────────────────────
-// Fonte condivisa tra PackCalc (ottimizzatore) e Shopping List (selettore tagli MO).
+// Unica fonte per Pack Exchange, Production Planner e Shopping List.
 //   cost   = prezzo in € del taglio
 //   amount = MO base ottenuta (senza bonus)
 // Bonus applicabili:
@@ -489,7 +489,7 @@ export const DM_PACKAGES = [
     { cost: 10,  amount: 150000 },
     { cost: 5,   amount: 60000 }
 ];
-export const DM_EVENT_BONUSES = [0, 30, 40, 50, 60, 100, 110, 130];
+export const DM_EVENT_BONUSES = [0, 30, 40, 50, 60, 70, 100, 110, 130, 140, 150];
 // Percentuali degli item di produzione: amplificatore di metallo e amplificatore di risorse.
 // Unica fonte per Production Core, modifica massiva, Planner e Planner apertura.
 export const METAL_BOOSTER_PCTS = [10, 20, 30, 40];
@@ -521,5 +521,30 @@ const DM_PAYMENT_BONUS_PER_EUR = 1000;
 // MO effettiva di un taglio dati i bonus attivi.
 export const dmPackageAmount = (pkg, { paymentBonus = true, eventBonus = 0 } = {}) => {
     const base = pkg.amount + (paymentBonus ? pkg.cost * DM_PAYMENT_BONUS_PER_EUR : 0);
-    return Math.floor(base * (1 + (parseInt(eventBonus) || 0) / 100));
+    // Prima il prodotto fra interi, poi la divisione: con 1 + 40/100 i decimali toglievano 1 MO
+    return Math.floor(base * (100 + (parseInt(eventBonus) || 0)) / 100);
+};
+
+// Combinazione di tagli per raggiungere `targetMO`, dal taglio più grande al più piccolo:
+// a ogni passo si confronta l'arrotondamento per eccesso con il resto coperto dai tagli minori.
+const fillWithPackages = (target, packs) => {
+    if (target <= 0) return { totalCost: 0, packList: [] };
+    const [pack, ...smaller] = packs;
+    const up = Math.ceil(target / pack.amount);
+    const roundedUp = { totalCost: up * pack.cost, packList: [{ count: up, pack }] };
+    if (!smaller.length) return roundedUp;
+    const count = Math.floor(target / pack.amount);
+    const rest = fillWithPackages(target - count * pack.amount, smaller);
+    const totalCost = count * pack.cost + rest.totalCost;
+    if (roundedUp.totalCost <= totalCost) return roundedUp;
+    return { totalCost, packList: count > 0 ? [...rest.packList, { count, pack }] : rest.packList };
+};
+
+// Tagli (con la MO effettiva) e spesa in € per una quantità di MO: `packs` sono i tagli
+// disponibili, `packList` quelli scelti, dal più grande.
+export const planDmPurchase = (targetMO, bonuses) => {
+    const packs = DM_PACKAGES.map(p => ({ cost: p.cost, amount: dmPackageAmount(p, bonuses) }));
+    const plan = fillWithPackages(targetMO, packs);
+    plan.packList.sort((a, b) => b.pack.cost - a.pack.cost);
+    return { ...plan, packs };
 };

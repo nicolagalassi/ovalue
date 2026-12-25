@@ -2,7 +2,7 @@
 import PageHead from '../components/PageHead.vue';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
-import { OGAME_DB, DM_PACKAGES, DM_EVENT_BONUSES, SHOP_PACK_DISCOUNTS } from '../data/ogame_db';
+import { OGAME_DB, DM_EVENT_BONUSES, SHOP_PACK_DISCOUNTS, planDmPurchase } from '../data/ogame_db';
 import { useOgameFormulas } from '../composables/useOgameFormulas';
 import { formatInt, formatPct } from '../composables/numberFormat';
 import { useProfiles } from '../composables/useProfiles';
@@ -108,7 +108,6 @@ const stockDeu = createFormattedInput(stock, 'deuterium');
 // --- BUILDER ---
 const builder = reactive({ cat: 'resources', item: 'metal_mine', level: 1, startLevel: 0, mult: 1 });
 const builderMult = createFormattedInput(builder, 'mult');
-const basePacks = DM_PACKAGES;  // fonte condivisa con la Shopping List (src/data/ogame_db.js)
 
 const currentItems = computed(() => { const catData = OGAME_DB[builder.cat]; return catData ? catData.items : {}; });
 watch(() => builder.cat, (newCat) => { 
@@ -232,31 +231,8 @@ const euroOptimization = computed(() => {
     const targetMO = calculation.value.totalMO;
     if (targetMO <= 0) return { totalCost: 0, packList: [], totalPurchasedMO: 0 };
 
-    const bonusMult = 1 + (parseInt(settings.moBonus) / 100);
-    const hasPaymentBonus = settings.paymentBonus;
-    const currentPacks = basePacks.map(p => {
-        let baseAmount = p.amount;
-        if (hasPaymentBonus) {
-            baseAmount += (p.cost * 1000);
-        }
-        return { cost: p.cost, amount: Math.floor(baseAmount * bonusMult) };
-    });
+    const { packs: currentPacks, ...optimalResult } = planDmPurchase(targetMO, { paymentBonus: settings.paymentBonus, eventBonus: settings.moBonus });
 
-    const findBest = (target, packs) => {
-        if (target <= 0) return { totalCost: 0, packList: [] };
-        let currentPack = packs[0];
-        let countA = Math.ceil(target / currentPack.amount);
-        let costA = countA * currentPack.cost;
-        if (packs.length === 1) return { totalCost: costA, packList: [{ count: countA, pack: currentPack }] };
-        let countB = Math.floor(target / currentPack.amount);
-        let subResult = findBest(target - (countB * currentPack.amount), packs.slice(1));
-        let costB = (countB * currentPack.cost) + subResult.totalCost;
-        if (costA <= costB) return { totalCost: costA, packList: [{ count: countA, pack: currentPack }] };
-        else { let listB = [...subResult.packList]; if (countB > 0) listB.push({ count: countB, pack: currentPack }); return { totalCost: costB, packList: listB }; }
-    };
-
-    let optimalResult = findBest(targetMO, currentPacks);
-    
     if (settings.smartRounding) {
         const threshold = 20; let improved = true; 
         const maxPackCost = Math.max(...currentPacks.map(p => p.cost));
@@ -667,7 +643,7 @@ const copyShareText = async () => {
                 </div>
                 <div class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
                     <span class="text-slate-400">{{ t('lbl_mo_needed') }}</span><span class="tabular-nums text-right">–{{ formatNum(calculation.totalMO) }}</span>
-                    <span class="text-slate-400">{{ t('lbl_mo_bought') }}</span><span class="tabular-nums text-right">+{{ formatNum(euroOptimization.totalPurchasedMO) }} €</span>
+                    <span class="text-slate-400">{{ t('lbl_mo_bought') }}</span><span class="tabular-nums text-right">+{{ formatNum(euroOptimization.totalPurchasedMO) }} {{ dmLabel }}</span>
                     <b>{{ t('lbl_diff') }}</b>
                     <b class="tabular-nums text-right" :class="(euroOptimization.totalPurchasedMO - calculation.totalMO) >= 0 ? 'text-emerald-400' : 'text-rose-400'">
                         {{ (euroOptimization.totalPurchasedMO - calculation.totalMO) >= 0 ? '+' : '' }}{{ formatNum(euroOptimization.totalPurchasedMO - calculation.totalMO) }} {{ dmLabel }}

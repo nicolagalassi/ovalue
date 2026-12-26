@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "exporter:sync": "node scripts/sync-exporter.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

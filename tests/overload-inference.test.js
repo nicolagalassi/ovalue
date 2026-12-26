@@ -15,7 +15,11 @@ const slice = (from, to) => {
 const core = slice('// ── PRODUCTION CORE', '// ── STATO');
 const infer = slice('const OVERLOAD_TOLERANCE', '// Costruisce/aggiorna d.planets');
 const load = (d) => new Function('d',
-    `${core}\n${infer}\nreturn { buildProductionModel, lfResearchPercent, planetHourlyMetal, inferOverloadFromProduction };`)(d);
+    `${core}\n${infer}\nreturn {
+        buildProductionModel, inferOverloadFromProduction,
+        lfResearchPercent: OV.calcLFResearchBonus,
+        planetHourlyMetal: (p, settings, lf) => OV.calcPlanetMetalProduction(p, settings, lf).total
+    };`)(d);
 
 // Export reale reso Collezionista, con pochi crawler (sotto il tetto) sui primi pianeti
 const makeData = () => {

@@ -21,6 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev        # Vite dev server
 npm run build      # Production build (outputs to dist/)
 npm run preview    # Preview the built app locally
+npm run exporter:sync  # Copy shared formulas/check/texts from src/ into the exporter userscript
 npm test           # Vitest: formulas, exporter, i18n, build weight and SEO
 ```
 
@@ -36,7 +37,10 @@ OValue is a **Vue 3 SPA** built with Vite that provides OGame (browser game) too
 |---|---|
 | `src/composables/useProfiles.js` | Global state: profiles, active profile, known servers, localStorage persistence |
 | `src/composables/useLanguage.js` | i18n: only the current language is loaded (async chunk); no fallback language |
-| `src/composables/useOgameFormulas.js` | Game math: mine production, crawlers, lifeform research bonus and costs |
+| `src/composables/productionFormulas.js` | Metal production, crawlers, lifeform bonus (pure; shared with the exporter) |
+| `src/composables/useOgameFormulas.js` | The formulas above plus lifeform costs, as used by the views |
+| `src/composables/productionCheck.js` + `productionCauses.js` | Why OGame's real production differs, and the texts for it (shared with the exporter) |
+| `scripts/sync-exporter.js` | Generates the shared block inside the userscript: run `npm run exporter:sync` after editing a shared module or its texts, never edit the block by hand |
 | `src/data/ogame_db.js` | Complete OGame item/building/research database (~25 KB) |
 | `src/router.js` | Lazy-loaded routes with meta title/description, canonical and scroll-to-top |
 | `src/App.vue` | Root component — contains `MAINTENANCE_MODE` flag (line ~11) |

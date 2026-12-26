@@ -1,7 +1,5 @@
-// L'exporter ha una sua copia del calcolo della produzione (Production Core del
-// pannello): è uno userscript senza build, quindi non può importare i moduli
-// dell'app. Questo test garantisce che le due copie diano lo stesso numero sugli
-// stessi dati: se si corregge una formula in un posto solo, fallisce.
+// L'exporter riceve una copia generata delle formule dell'app (scripts/sync-exporter.js).
+// Qui si parte dai dati grezzi di account reali, come fa il pannello: stesso numero dell'app.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { profileFromFixture, userscriptPath } from './helpers';

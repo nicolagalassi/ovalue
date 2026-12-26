@@ -56,15 +56,16 @@ Algoritmo greedy che pianifica il percorso ottimale per raggiungere un target di
 - Plasma, crawler, item amplificatori di metallo/risorse per pianeta
 - Livelli edifici amplificatori ricerche (Metropolis, HPT, CMP, Clone Lab)
 
-**Installazione:** installa lo userscript dal link nella pagina Production Core, poi naviga le pagine di OGame indicate (Panoramica, LifeForm, Ricerche LF, Impero). Il pannello OValue nel menu di navigazione guida il processo e mostra lo stato di raccolta per ogni sezione.
+**Installazione:** installa lo userscript dal link nella pagina Production Core, poi naviga le pagine di OGame indicate (Panoramica, LifeForm, Ricerche LF, Impero). Il pannello indica cosa manca e dove leggerlo.
 
 ### Pannello in-game
-Il pannello è agganciato al lato sinistro dell'interfaccia OGame:
-- Sezioni collassabili (Panoramica, LifeForm, Ricerche LF, Impero)
-- Badge di stato per ogni sezione (Letto / Mancante)
-- Trascinabile via drag sull'header
-- Pulsante **Esporta** — copia il JSON negli appunti per l'import in OValue
-- Pulsante **Svuota Cache** — azzera i dati salvati per il server corrente
+Si apre dalla voce **OValue** nel menu di OGame:
+- **Stato della produzione**: reale di OGame, stimata da OValue e differenza al giorno
+- **Da sistemare**: cause della differenza, con pianeta, metallo al giorno e link alla pagina giusta
+- **Cosa manca**: dati non letti o vecchi, perché servono e dove leggerli
+- **Simulatore di classe** e **Dati letti**, in riquadri richiudibili
+- Spostabile con mouse, tocco o frecce; Esc lo chiude
+- **Copia i dati** copia il JSON per l'import in OValue; **Svuota i dati** azzera quelli del server corrente
 
 ---
 

@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         OValue Exporter
 // @namespace    https://greasyfork.org/it/users/1546037-nicolagalassi
-// @version      4.9.1
-// @description  Raccoglie i dati dell'impero, li sincronizza con OValue e mostra la produzione di metallo 24h con simulatore di classe (Production Core)
+// @version      5.0.0
+// @description  Raccoglie i dati dell'impero, li sincronizza con OValue e spiega perché la produzione di metallo reale differisce da quella piena
 // @author       OValue
 // @license      MIT
 // @match        https://*.ogame.gameforge.com/game/index.php*
 // @match        https://ovalue.net/*
 // @match        https://www.ovalue.net/*
-// @icon         https://www.google.com/s2/favicons?sz=64&domain=ogame.gameforge.com
+// @icon         https://ovalue.net/favicon.png
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_deleteValue
@@ -23,7 +23,7 @@
 (async function () {
     'use strict';
 
-    // ── BRIDGE MODE ──────────────────────────────────────────────────────────
+    // ── BRIDGE MODE ──
     const savedServers = () => {
         const list = GM_getValue('ovalue_servers', []);
         return Array.isArray(list) ? list : [];
@@ -131,10 +131,9 @@
         });
     }
 
-    // ── LINGUA ───────────────────────────────────────────────────────────────
-    // Problema: ogame-language meta e html lang riflettono la lingua del SERVER (es. "it" per
-    // s275-it), non la lingua di VISUALIZZAZIONE scelta dall'utente nelle impostazioni OGame.
-    // Soluzione: rilevare dalla pagina stessa tramite keyword note nei tooltip degli ufficiali.
+    // ── LINGUA ──
+    // I meta di OGame danno la lingua del server, non quella scelta dal giocatore: si ricava
+    // dai testi della pagina.
 
     function detectDisplayLang() {
         // 1. Tooltip ufficiali (pagina Overview) — parola chiave univoca per lingua
@@ -179,153 +178,123 @@
     // Priorità: preferenza OValue (bridge da ovalue.net) > lingua rilevata nel gioco
     const UI_LANG = (GM_getValue('ovalue_ui_lang', null) || GAME_LANG).toLowerCase();
 
-    // L = stringhe UI del pannello nella lingua scelta
-
-    // Testi UI per le 4 lingue supportate
+    // Testi del pannello. Quelli delle cause e del confronto arrivano da OValue (OV.TEXTS).
     const UI = {
         it: {
-            overview: '👤 Panoramica', lifeform: '🧬 LifeForm', empire: '🌍 Impero',
-            badgeMissing: '✗ MANCANTE', badgeOk: '✓ LETTO',
-            player: 'Giocatore', pclass: 'Classe', allyClass: 'Classe All.', planets: 'Pianeti', plasma: 'Plasma',
-            dataSourceApi: '⚡ API', dataSourceDom: '📄 DOM',
-            missingPlanets: n => `⚠ Pianeti Mancanti (${n})`,
-            missingLf:      n => `⚠ Razze Mancanti (${n})`,
-            activeLf:       n => `Razze Attive (${n})`,
-            crawlerOverload: (n, tot) => `⚡ Sovraccarico Crawler (${n}/${tot})`,
-            hintOverload: 'Per questi pianeti il sovraccarico non si deduce dalla produzione: apri le loro <b>Impostazioni risorse</b> per leggerlo.',
-            overloadCapped: 'al tetto, ininfluente', overloadAuto: 'Dedotto dalla produzione reale',
-            bonusMetal: 'Bonus Metallo', bonusClass: 'Bonus Classe',
-            lfApiNote: 'Bonus e ricerche letti dall\'API — nessuna pagina da visitare.',
-            lifeformLevels: 'Livelli Forme di Vita',
-            activeResearches: n => `Ricerche Attive (${n})`,
-            hintActiveResearches: 'Le ricerche LF attive sono state registrate.',
-            lfResearch: '🔬 Ricerche LF',
-            lfResearchPlanets: (n, tot) => `Pianeti con ricerche: ${n}/${tot}`,
-            hintLfResearch: 'Visita la pagina <a href="?page=ingame&component=lfresearch">Ricerche LF</a> per ogni pianeta per registrare le tecnologie attive.',
-            hintOverview: 'Vai alla <a href="?page=ingame&component=overview">Panoramica</a> e attendi il caricamento.',
-            hintLf: 'Vai ai <a href="?page=ingame&component=lfbonuses">Bonus LifeForm</a> e attendi il caricamento.',
-            hintEmpire:          url => `Vai alla <a class="ov_empire_link" href="${url}" target="_blank">pagina Impero</a> e attendi.`,
-            hintMissingPlanets:  url => `Visita la <a class="ov_empire_link" href="${url}" target="_blank">pagina Impero</a> per leggerli.`,
-            hintMissingLf: 'Clicca su ciascun pianeta per registrare la specie.',
-            export: '⬇ Esporta Dati OValue', reset: '🗑 Svuota Cache Universo', close: '✕',
-            refresh: '↻ Aggiorna Dati',
-            refreshing: '↻ Aggiornamento…', openOValue: '↗ Apri OValue', report: '⚑ Segnala un problema',
-            prod24h: 'Metallo / 24h',
-            prodSim: 'simulato',
-            prodVsCurrent: 'vs attuale',
-            prodOtherClass: 'Gen. / Espl.',
-            hintProd: 'Leggi prima l\'Impero: la produzione si calcola dai pianeti raccolti.',
-            exportOk: '✅ Dati OValue copiati negli appunti!',
-            resetConfirm: srv => `Svuotare la cache per "${srv}"?`,
-            resetDone: 'Cache azzerata! Ricarica la pagina per ricominciare.'
+            real: 'OGame, reale', estimated: 'OValue, piena', estimatedOnly: 'Metallo in 24 ore',
+            todo: n => n === 1 ? '1 cosa da sistemare' : `${n} cose da sistemare`,
+            noCompare: 'Confronto non disponibile', noData: 'Nessun dato letto',
+            fix: 'Da sistemare', missing: 'Cosa manca', detail: 'Dati letti', sim: 'Simulatore di classe',
+            start: 'Apri la <a href="?page=ingame&component=overview">Panoramica</a>: l\'Exporter legge tutti i pianeti in una volta sola.',
+            noReal: 'Questo server non comunica la produzione reale: qui vedi solo la stima di OValue.',
+            goSettings: 'Impostazioni risorse', goResearch: 'Ricerche LF', goEmpire: 'Pagina Impero', goOverview: 'Panoramica', goAlliance: 'Alleanza', goBonuses: 'Bonus LifeForm',
+            mStale: ['Dati da rileggere', 'Livelli e produzione sono di momenti diversi e non si possono confrontare. Premi «Aggiorna dati».'],
+            mOld: ['Dati di oltre un giorno fa', 'La produzione può essere cambiata. Premi «Aggiorna dati».'],
+            mPlanets: ['Pianeti non ancora letti', 'Senza questi il totale è più basso del vero. Premi «Aggiorna dati».'],
+            mReal: ['Produzione reale assente', 'OGame non l\'ha data per questi pianeti, quindi il totale non è confrontabile. Premi «Aggiorna dati».'],
+            mSpecies: ['Specie non letta', 'Decide quale edificio LF aumenta il metallo. Apri ogni pianeta una volta.'],
+            mOverload: ['Sovraccarico dei crawler', 'Cambia la produzione del Collezionista. Apri le Impostazioni risorse di questi pianeti.'],
+            mAmp: ['Amplificatore di risorse senza percentuale', 'Senza la percentuale il bonus non è completo. Apri la pagina Impero.'],
+            mClass: ['Classe non letta', 'Il Collezionista produce il 25% in più. Apri la Panoramica.'],
+            mAlliance: ['Classe alleanza non letta', 'I Commercianti danno il 5% in più. Apri la pagina Alleanza.'],
+            mLf: ['Bonus LifeForm non letti', 'Aumentano il metallo di tutti i pianeti. Apri la pagina Bonus LifeForm.'],
+            account: 'Account', lifeform: 'LifeForm', planetsSec: 'Produzione per pianeta', species: 'Specie attive', overload: 'Sovraccarico crawler',
+            allyClass: 'Classe alleanza', planets: 'Pianeti', plasma: 'Plasma', source: 'Fonte', srcApi: 'dati di OGame', srcDom: 'pagina Impero',
+            bonusMetal: 'Bonus metallo', bonusClass: 'Bonus classe', levels: 'Livelli', research: 'Pianeti con ricerche LF', lfAuto: 'calcolato dalle ricerche attive',
+            overloadCapped: 'al tetto, ininfluente', overloadAuto: 'dedotto', overloadUnknown: 'non letto', none: 'nessuna', perDay: 'al giorno',
+            simulated: 'simulato', vsCurrent: 'rispetto a ora', otherClass: 'Generale / Esploratore',
+            refresh: 'Aggiorna dati', refreshing: 'Aggiornamento…', refreshOk: 'Dati aggiornati.', refreshKo: 'OGame non ha risposto: i dati sono quelli di prima.',
+            openOValue: 'Apri OValue', report: 'Segnala un problema', exportData: 'Copia i dati', exportOk: 'Dati copiati negli appunti.',
+            reset: 'Svuota i dati', resetConfirm: srv => `Svuotare i dati salvati di "${srv}"?`,
+            close: 'Chiudi', move: 'Sposta il pannello: trascina o usa le frecce, Home per rimetterlo a posto', newTab: 'si apre in una nuova scheda', donate: 'Offri un caffè'
         },
         en: {
-            overview: '👤 Overview', lifeform: '🧬 LifeForm', empire: '🌍 Empire',
-            badgeMissing: '✗ MISSING', badgeOk: '✓ READ',
-            player: 'Player', pclass: 'Class', allyClass: 'Ally Class', planets: 'Planets', plasma: 'Plasma',
-            dataSourceApi: '⚡ API', dataSourceDom: '📄 DOM',
-            missingPlanets: n => `⚠ Missing Planets (${n})`,
-            missingLf:      n => `⚠ Missing Species (${n})`,
-            activeLf:       n => `Active Species (${n})`,
-            crawlerOverload: (n, tot) => `⚡ Crawler Overload (${n}/${tot})`,
-            hintOverload: 'For these planets the overload cannot be worked out from production: open their <b>Resource Settings</b> to read it.',
-            overloadCapped: 'at cap, no effect', overloadAuto: 'Worked out from real production',
-            bonusMetal: 'Metal Bonus', bonusClass: 'Class Bonus',
-            lfApiNote: 'Bonuses and researches read from the API — no page to visit.',
-            lifeformLevels: 'Lifeform Levels',
-            activeResearches: n => `Active Researches (${n})`,
-            hintActiveResearches: 'Active LF researches have been recorded.',
-            lfResearch: '🔬 LF Research',
-            lfResearchPlanets: (n, tot) => `Planets with research: ${n}/${tot}`,
-            hintLfResearch: 'Visit the <a href="?page=ingame&component=lfresearch">LF Research</a> page for each planet to record active technologies.',
-            hintOverview: 'Go to <a href="?page=ingame&component=overview">Overview</a> and wait for loading.',
-            hintLf: 'Go to <a href="?page=ingame&component=lfbonuses">LifeForm Bonuses</a> and wait.',
-            hintEmpire:         url => `Go to the <a class="ov_empire_link" href="${url}" target="_blank">Empire page</a> and wait.`,
-            hintMissingPlanets: url => `Visit the <a class="ov_empire_link" href="${url}" target="_blank">Empire page</a> to collect them.`,
-            hintMissingLf: 'Click each planet to register its species.',
-            export: '⬇ Export OValue Data', reset: '🗑 Clear Universe Cache', close: '✕',
-            refresh: '↻ Refresh Data', refreshing: '↻ Refreshing…', openOValue: '↗ Open OValue', report: '⚑ Report a problem',
-            prod24h: 'Metal / 24h',
-            prodSim: 'simulated',
-            prodVsCurrent: 'vs current',
-            prodOtherClass: 'Gen. / Expl.',
-            hintProd: 'Read the Empire first: production is computed from the collected planets.',
-            exportOk: '✅ OValue data copied to clipboard!',
-            resetConfirm: srv => `Clear cache for "${srv}"?`,
-            resetDone: 'Cache cleared! Reload the page to start over.'
+            real: 'OGame, actual', estimated: 'OValue, full', estimatedOnly: 'Metal in 24 hours',
+            todo: n => n === 1 ? '1 thing to fix' : `${n} things to fix`,
+            noCompare: 'Comparison not available', noData: 'No data read yet',
+            fix: 'To fix', missing: 'What is missing', detail: 'Data read', sim: 'Class simulator',
+            start: 'Open the <a href="?page=ingame&component=overview">Overview</a>: the Exporter reads all planets in one go.',
+            noReal: 'This server does not report actual production: you only see OValue\'s estimate.',
+            goSettings: 'Resource settings', goResearch: 'LF Research', goEmpire: 'Empire page', goOverview: 'Overview', goAlliance: 'Alliance', goBonuses: 'LifeForm Bonuses',
+            mStale: ['Data to read again', 'Levels and production come from different moments and cannot be compared. Press “Refresh data”.'],
+            mOld: ['Data over a day old', 'Production may have changed. Press “Refresh data”.'],
+            mPlanets: ['Planets not read yet', 'Without them the total is lower than it should be. Press “Refresh data”.'],
+            mReal: ['Actual production missing', 'OGame did not report it for these planets, so totals cannot be compared. Press “Refresh data”.'],
+            mSpecies: ['Species not read', 'It decides which LF building boosts metal. Open each planet once.'],
+            mOverload: ['Crawler overload', 'It changes Collector production. Open the Resource settings of these planets.'],
+            mAmp: ['Resource amplifier without a percentage', 'The bonus is incomplete without it. Open the Empire page.'],
+            mClass: ['Class not read', 'Collectors produce 25% more. Open the Overview.'],
+            mAlliance: ['Alliance class not read', 'Traders give 5% more. Open the Alliance page.'],
+            mLf: ['LifeForm bonuses not read', 'They boost metal on every planet. Open the LifeForm Bonuses page.'],
+            account: 'Account', lifeform: 'LifeForm', planetsSec: 'Production per planet', species: 'Active species', overload: 'Crawler overload',
+            allyClass: 'Alliance class', planets: 'Planets', plasma: 'Plasma', source: 'Source', srcApi: 'OGame data', srcDom: 'Empire page',
+            bonusMetal: 'Metal bonus', bonusClass: 'Class bonus', levels: 'Levels', research: 'Planets with LF research', lfAuto: 'worked out from active research',
+            overloadCapped: 'at cap, no effect', overloadAuto: 'worked out', overloadUnknown: 'not read', none: 'none', perDay: 'per day',
+            simulated: 'simulated', vsCurrent: 'compared to now', otherClass: 'General / Explorer',
+            refresh: 'Refresh data', refreshing: 'Refreshing…', refreshOk: 'Data refreshed.', refreshKo: 'OGame did not answer: the data has not changed.',
+            openOValue: 'Open OValue', report: 'Report a problem', exportData: 'Copy data', exportOk: 'Data copied to the clipboard.',
+            reset: 'Clear data', resetConfirm: srv => `Clear the saved data for "${srv}"?`,
+            close: 'Close', move: 'Move the panel: drag it or use the arrow keys, Home to put it back', newTab: 'opens in a new tab', donate: 'Buy a coffee'
         },
         de: {
-            overview: '👤 Übersicht', lifeform: '🧬 Lebensform', empire: '🌍 Imperium',
-            badgeMissing: '✗ FEHLT', badgeOk: '✓ GELESEN',
-            player: 'Spieler', pclass: 'Klasse', allyClass: 'Allianz-Kl.', planets: 'Planeten', plasma: 'Plasma',
-            dataSourceApi: '⚡ API', dataSourceDom: '📄 DOM',
-            missingPlanets: n => `⚠ Fehlende Planeten (${n})`,
-            missingLf:      n => `⚠ Fehlende Spezies (${n})`,
-            activeLf:       n => `Aktive Spezies (${n})`,
-            crawlerOverload: (n, tot) => `⚡ Crawler-Überladung (${n}/${tot})`,
-            hintOverload: 'Für diese Planeten lässt sich die Überladung nicht aus der Produktion ableiten: öffne ihre <b>Ressourcen-Einstellungen</b>, um sie zu lesen.',
-            overloadCapped: 'am Limit, ohne Wirkung', overloadAuto: 'Aus der realen Produktion abgeleitet',
-            bonusMetal: 'Metall-Bonus', bonusClass: 'Klassen-Bonus',
-            lfApiNote: 'Boni und Forschungen aus der API — keine Seite nötig.',
-            lifeformLevels: 'Lebensform-Stufen',
-            activeResearches: n => `Aktive Forschungen (${n})`,
-            hintActiveResearches: 'Aktive LF-Forschungen wurden gespeichert.',
-            lfResearch: '🔬 LF-Forschungen',
-            lfResearchPlanets: (n, tot) => `Planeten mit Forschung: ${n}/${tot}`,
-            hintLfResearch: 'Besuche die <a href="?page=ingame&component=lfresearch">LF-Forschungsseite</a> für jeden Planeten, um aktive Technologien zu erfassen.',
-            hintOverview: 'Gehe zur <a href="?page=ingame&component=overview">Übersicht</a> und warte auf das Laden.',
-            hintLf: 'Gehe zu den <a href="?page=ingame&component=lfbonuses">Lebensform-Boni</a> und warte.',
-            hintEmpire:         url => `Gehe zur <a class="ov_empire_link" href="${url}" target="_blank">Imperium-Seite</a> und warte.`,
-            hintMissingPlanets: url => `Besuche die <a class="ov_empire_link" href="${url}" target="_blank">Imperium-Seite</a> um sie zu lesen.`,
-            hintMissingLf: 'Klicke jeden Planeten an, um seine Spezies zu registrieren.',
-            export: '⬇ OValue-Daten exportieren', reset: '🗑 Universum-Cache leeren', close: '✕',
-            refresh: '↻ Daten aktualisieren', refreshing: '↻ Wird geladen…', openOValue: '↗ OValue öffnen', report: '⚑ Problem melden',
-            prod24h: 'Metall / 24h',
-            prodSim: 'simuliert',
-            prodVsCurrent: 'vs aktuell',
-            prodOtherClass: 'Allg. / Entd.',
-            hintProd: 'Zuerst das Imperium lesen: die Produktion wird aus den erfassten Planeten berechnet.',
-            exportOk: '✅ OValue-Daten in die Zwischenablage kopiert!',
-            resetConfirm: srv => `Cache leeren für "${srv}"?`,
-            resetDone: 'Cache geleert! Seite neu laden.'
+            real: 'OGame, real', estimated: 'OValue, voll', estimatedOnly: 'Metall in 24 Stunden',
+            todo: n => n === 1 ? '1 Punkt zu beheben' : `${n} Punkte zu beheben`,
+            noCompare: 'Vergleich nicht verfügbar', noData: 'Noch keine Daten gelesen',
+            fix: 'Zu beheben', missing: 'Was fehlt', detail: 'Gelesene Daten', sim: 'Klassen-Simulator',
+            start: 'Öffne die <a href="?page=ingame&component=overview">Übersicht</a>: Der Exporter liest alle Planeten auf einmal.',
+            noReal: 'Dieser Server meldet die reale Produktion nicht: Du siehst nur die Schätzung von OValue.',
+            goSettings: 'Rohstoffeinstellungen', goResearch: 'LF-Forschung', goEmpire: 'Imperium-Seite', goOverview: 'Übersicht', goAlliance: 'Allianz', goBonuses: 'Lebensform-Boni',
+            mStale: ['Daten neu lesen', 'Stufen und Produktion stammen aus verschiedenen Momenten und sind nicht vergleichbar. Drücke „Daten aktualisieren“.'],
+            mOld: ['Daten älter als ein Tag', 'Die Produktion kann sich geändert haben. Drücke „Daten aktualisieren“.'],
+            mPlanets: ['Noch nicht gelesene Planeten', 'Ohne sie ist die Summe zu niedrig. Drücke „Daten aktualisieren“.'],
+            mReal: ['Reale Produktion fehlt', 'OGame hat sie für diese Planeten nicht gemeldet, die Summe ist nicht vergleichbar. Drücke „Daten aktualisieren“.'],
+            mSpecies: ['Spezies nicht gelesen', 'Sie bestimmt, welches LF-Gebäude Metall erhöht. Öffne jeden Planeten einmal.'],
+            mOverload: ['Crawler-Überladung', 'Sie ändert die Produktion des Sammlers. Öffne die Rohstoffeinstellungen dieser Planeten.'],
+            mAmp: ['Ressourcenverstärker ohne Prozentwert', 'Ohne ihn ist der Bonus unvollständig. Öffne die Imperium-Seite.'],
+            mClass: ['Klasse nicht gelesen', 'Sammler produzieren 25% mehr. Öffne die Übersicht.'],
+            mAlliance: ['Allianzklasse nicht gelesen', 'Händler geben 5% mehr. Öffne die Allianz-Seite.'],
+            mLf: ['Lebensform-Boni nicht gelesen', 'Sie erhöhen das Metall aller Planeten. Öffne die Lebensform-Boni.'],
+            account: 'Account', lifeform: 'Lebensform', planetsSec: 'Produktion pro Planet', species: 'Aktive Spezies', overload: 'Crawler-Überladung',
+            allyClass: 'Allianzklasse', planets: 'Planeten', plasma: 'Plasma', source: 'Quelle', srcApi: 'OGame-Daten', srcDom: 'Imperium-Seite',
+            bonusMetal: 'Metall-Bonus', bonusClass: 'Klassen-Bonus', levels: 'Stufen', research: 'Planeten mit LF-Forschung', lfAuto: 'aus aktiver Forschung berechnet',
+            overloadCapped: 'am Limit, ohne Wirkung', overloadAuto: 'abgeleitet', overloadUnknown: 'nicht gelesen', none: 'keine', perDay: 'pro Tag',
+            simulated: 'simuliert', vsCurrent: 'gegenüber jetzt', otherClass: 'General / Entdecker',
+            refresh: 'Daten aktualisieren', refreshing: 'Wird geladen…', refreshOk: 'Daten aktualisiert.', refreshKo: 'OGame hat nicht geantwortet: Die Daten sind unverändert.',
+            openOValue: 'OValue öffnen', report: 'Problem melden', exportData: 'Daten kopieren', exportOk: 'Daten in die Zwischenablage kopiert.',
+            reset: 'Daten leeren', resetConfirm: srv => `Gespeicherte Daten für "${srv}" leeren?`,
+            close: 'Schließen', move: 'Panel verschieben: ziehen oder Pfeiltasten, Pos1 setzt es zurück', newTab: 'öffnet in neuem Tab', donate: 'Kaffee spendieren'
         },
         fr: {
-            overview: '👤 Aperçu', lifeform: '🧬 Forme de vie', empire: '🌍 Empire',
-            badgeMissing: '✗ MANQUANT', badgeOk: '✓ LU',
-            player: 'Joueur', pclass: 'Classe', allyClass: "Classe All.", planets: 'Planètes', plasma: 'Plasma',
-            dataSourceApi: '⚡ API', dataSourceDom: '📄 DOM',
-            missingPlanets: n => `⚠ Planètes manquantes (${n})`,
-            missingLf:      n => `⚠ Espèces manquantes (${n})`,
-            activeLf:       n => `Espèces actives (${n})`,
-            crawlerOverload: (n, tot) => `⚡ Surcharge Crawler (${n}/${tot})`,
-            hintOverload: 'Pour ces planètes, la surcharge ne peut pas être déduite de la production : ouvrez leurs <b>Paramètres de ressources</b> pour la lire.',
-            overloadCapped: 'au plafond, sans effet', overloadAuto: 'Déduit de la production réelle',
-            bonusMetal: 'Bonus métal', bonusClass: 'Bonus classe',
-            lfApiNote: 'Bonus et recherches lus depuis l\'API — aucune page à visiter.',
-            lifeformLevels: 'Niveaux des formes de vie',
-            activeResearches: n => `Recherches actives (${n})`,
-            hintActiveResearches: 'Les recherches LF actives ont été enregistrées.',
-            lfResearch: '🔬 Recherches LF',
-            lfResearchPlanets: (n, tot) => `Planètes avec recherches : ${n}/${tot}`,
-            hintLfResearch: 'Visitez la page <a href="?page=ingame&component=lfresearch">Recherches LF</a> pour chaque planète afin d\'enregistrer les technologies actives.',
-            hintOverview: "Allez à l'<a href=\"?page=ingame&component=overview\">Aperçu</a> et attendez le chargement.",
-            hintLf: 'Allez aux <a href="?page=ingame&component=lfbonuses">Bonus Formes de vie</a> et attendez.',
-            hintEmpire:         url => `Allez à la <a class="ov_empire_link" href="${url}" target="_blank">page Empire</a> et attendez.`,
-            hintMissingPlanets: url => `Visitez la <a class="ov_empire_link" href="${url}" target="_blank">page Empire</a> pour les collecter.`,
-            hintMissingLf: 'Cliquez sur chaque planète pour enregistrer son espèce.',
-            export: '⬇ Exporter les données OValue', reset: '🗑 Vider le cache univers', close: '✕',
-            refresh: '↻ Actualiser les données', refreshing: '↻ Chargement…', openOValue: '↗ Ouvrir OValue', report: '⚑ Signaler un problème',
-            prod24h: 'Métal / 24h',
-            prodSim: 'simulé',
-            prodVsCurrent: 'vs actuelle',
-            prodOtherClass: 'Gén. / Expl.',
-            hintProd: 'Lisez d\'abord l\'Empire : la production est calculée à partir des planètes collectées.',
-            exportOk: '✅ Données OValue copiées dans le presse-papiers !',
-            resetConfirm: srv => `Vider le cache pour "${srv}" ?`,
-            resetDone: 'Cache vidé ! Rechargez la page.'
+            real: 'OGame, réelle', estimated: 'OValue, pleine', estimatedOnly: 'Métal en 24 heures',
+            todo: n => n === 1 ? '1 point à corriger' : `${n} points à corriger`,
+            noCompare: 'Comparaison indisponible', noData: 'Aucune donnée lue',
+            fix: 'À corriger', missing: 'Ce qui manque', detail: 'Données lues', sim: 'Simulateur de classe',
+            start: 'Ouvrez l\'<a href="?page=ingame&component=overview">Aperçu</a> : l\'Exporter lit toutes les planètes en une fois.',
+            noReal: 'Ce serveur ne donne pas la production réelle : vous voyez seulement l\'estimation d\'OValue.',
+            goSettings: 'Paramètres de ressources', goResearch: 'Recherches FDV', goEmpire: 'Page Empire', goOverview: 'Aperçu', goAlliance: 'Alliance', goBonuses: 'Bonus Formes de vie',
+            mStale: ['Données à relire', 'Niveaux et production datent de moments différents et ne sont pas comparables. Appuyez sur « Actualiser ».'],
+            mOld: ['Données de plus d\'un jour', 'La production a pu changer. Appuyez sur « Actualiser ».'],
+            mPlanets: ['Planètes pas encore lues', 'Sans elles, le total est trop bas. Appuyez sur « Actualiser ».'],
+            mReal: ['Production réelle absente', 'OGame ne l\'a pas donnée pour ces planètes : le total n\'est pas comparable. Appuyez sur « Actualiser ».'],
+            mSpecies: ['Espèce non lue', 'Elle décide quel bâtiment FDV augmente le métal. Ouvrez chaque planète une fois.'],
+            mOverload: ['Surcharge des crawlers', 'Elle change la production du Collecteur. Ouvrez les Paramètres de ressources de ces planètes.'],
+            mAmp: ['Amplificateur de ressources sans pourcentage', 'Sans lui, le bonus est incomplet. Ouvrez la page Empire.'],
+            mClass: ['Classe non lue', 'Le Collecteur produit 25% de plus. Ouvrez l\'Aperçu.'],
+            mAlliance: ['Classe d\'alliance non lue', 'Les Commerçants donnent 5% de plus. Ouvrez la page Alliance.'],
+            mLf: ['Bonus Formes de vie non lus', 'Ils augmentent le métal de toutes les planètes. Ouvrez la page des bonus.'],
+            account: 'Compte', lifeform: 'Formes de vie', planetsSec: 'Production par planète', species: 'Espèces actives', overload: 'Surcharge des crawlers',
+            allyClass: 'Classe d\'alliance', planets: 'Planètes', plasma: 'Plasma', source: 'Source', srcApi: 'données d\'OGame', srcDom: 'page Empire',
+            bonusMetal: 'Bonus métal', bonusClass: 'Bonus de classe', levels: 'Niveaux', research: 'Planètes avec recherches FDV', lfAuto: 'calculé depuis les recherches actives',
+            overloadCapped: 'au plafond, sans effet', overloadAuto: 'déduit', overloadUnknown: 'non lue', none: 'aucune', perDay: 'par jour',
+            simulated: 'simulé', vsCurrent: 'par rapport à maintenant', otherClass: 'Général / Explorateur',
+            refresh: 'Actualiser', refreshing: 'Chargement…', refreshOk: 'Données actualisées.', refreshKo: 'OGame n\'a pas répondu : les données n\'ont pas changé.',
+            openOValue: 'Ouvrir OValue', report: 'Signaler un problème', exportData: 'Copier les données', exportOk: 'Données copiées dans le presse-papiers.',
+            reset: 'Vider les données', resetConfirm: srv => `Vider les données enregistrées de "${srv}" ?`,
+            close: 'Fermer', move: 'Déplacer le panneau : glissez ou utilisez les flèches, Début pour le remettre en place', newTab: 'ouvre un nouvel onglet', donate: 'Offrir un café'
         }
     };
-    const L = UI[UI_LANG] || UI[GAME_LANG] || UI.en;
+    const PANEL_LANG = [UI_LANG, GAME_LANG, 'en'].find(l => UI[l]);
+    const L = UI[PANEL_LANG];
 
     // Nomi localizzati delle classi giocatore (usati solo nel pannello UI)
     const CLASS_NAMES = {
@@ -333,7 +302,7 @@
         en: { collector: 'Collector',     general: 'General',   explorer: 'Explorer' },
         de: { collector: 'Sammler',       general: 'Allgemein', explorer: 'Entdecker' },
         fr: { collector: 'Collecteur',    general: 'Général',   explorer: 'Explorateur' }
-    }[UI_LANG] || { collector: 'Collector', general: 'General', explorer: 'Explorer' };
+    }[PANEL_LANG];
 
     // Nomi localizzati classi alleanza (solo per il pannello UI; storage resta neutro)
     const ALLY_NAMES = {
@@ -341,9 +310,9 @@
         en: { warrior: 'Warrior',   trader: 'Trader',       researcher: 'Researcher' },
         de: { warrior: 'Krieger',   trader: 'Händler',      researcher: 'Forscher' },
         fr: { warrior: 'Guerrier',  trader: 'Commerçant',   researcher: 'Chercheur' }
-    }[UI_LANG] || { warrior: 'Warrior', trader: 'Trader', researcher: 'Researcher' };
+    }[PANEL_LANG];
 
-    // ── COSTANTI ─────────────────────────────────────────────────────────────
+    // ── COSTANTI ──
     const SERVER_KEY  = window.location.hostname;
     const STORAGE_KEY = 'ovalue_data_' + SERVER_KEY;
     const PANEL_KEY     = 'ovalue_panel_state';
@@ -365,87 +334,66 @@
     // 'trader' (Commerciante), che dà +5% alla produzione mineraria.
     const ALLIANCE_CLASS_CSS = ['warrior', 'trader', 'researcher'];
 
-    // ── PRODUCTION CORE ───────────────────────────────────────────────────────
-    // Porta la matematica di produzione del "production core" di OValue DENTRO lo script,
-    // così il pannello può mostrare la produzione di metallo su 24h e simulare il cambio
-    // di classe (es. da Esploratore a Collezionista) SENZA aprire l'app.
+    // ── PRODUCTION CORE ──
+    // Produzione di metallo, confronto con OGame e cause delle differenze: lo stesso codice
+    // del sito, copiato qui sotto da scripts/sync-exporter.js.
     //
-    // CONFORMITÀ (AGENTS.md): questa è pura visualizzazione/calcolo "what-if" sui dati GIÀ
-    // raccolti (nessuna nuova chiamata al server, nessun timer/loop, nessuna azione di gioco,
-    // 1 nessun cambio pianeta). Non tocca monetizzazione né UI di gioco. Non richiede feature
-    // premium. Riusa esattamente le formule di src/composables (calcDailyProduction /
-    // calcLFResearchBonus) per restare coerente con ciò che l'app mostrerebbe dopo l'import.
+    // CONFORMITÀ (AGENTS.md): solo calcolo e visualizzazione sui dati GIÀ raccolti (nessuna
+    // chiamata al server, nessun timer, nessuna azione di gioco, nessun cambio pianeta).
 
-    // Tabella compatta dei bonus produzione METALLO delle ricerche LF.
-    // Estratta da src/data/ogame_db.js (solo le ricerche con bonus[0] > 0):
-    //   id → [frazionePerLivello, capFrazione]  (cap 0 = nessun cap)
-    // I bonus crystal/deut non incidono sul metallo → esclusi per leggerezza.
-    const LF_RES_METAL = {
-        // Humans
-        '1102': [0.0006, 0], '1108': [0.0006, 0],
-        // Rocktal
-        // 2109 (costo Plasma) e 2113 (cap crawler) non danno metallo diretto: esclusi
-        '2105': [0.0008, 0], '2107': [0.0008, 0], '2110': [0.0008, 0],
-        // Mecha
-        '3106': [0.0006, 0], '3113': [0.0006, 0],
-        // Kaelesh
-        '4112': [0.0006, 0]
+    // ── CODICE CONDIVISO CON OVALUE (generato: npm run exporter:sync, non modificare qui) ──
+    const OV = (() => {
+    // src/data/ogame_db.js (solo le voci usate qui sotto)
+    const OGAME_DB = {
+        lf_humans_res: { items: {
+            1102: { bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
+            1108: { bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] }
+        } },
+        lf_rocktal_res: { items: {
+            2102: { bonus: [0, 0.0008, 0, 0, 0, 0] },
+            2103: { bonus: [0, 0, 0.0008, 0, 0, 0] },
+            2105: { bonus: [0.0008, 0.0008, 0.0008, 0, 0, 0] },
+            2107: { bonus: [0.0008, 0, 0, 0, 0, 0] },
+            2110: { bonus: [0.0008, 0, 0, 0, 0, 0] },
+            2111: { bonus: [0, 0.0008, 0, 0, 0, 0] },
+            2112: { bonus: [0, 0, 0.0008, 0, 0, 0] },
+            2118: { bonus: [0, 0, 0, 0, 0, 0, 0.002] }
+        } },
+        lf_mecha_res: { items: {
+            3101: { bonus: [0, 0, 0.0008, 0, 0, 0] },
+            3106: { bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] },
+            3113: { bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] }
+        } },
+        lf_kaelesh_res: { items: {
+            4101: { bonus: [0, 0, 0.0008, 0, 0, 0] },
+            4112: { bonus: [0.0006, 0.0006, 0.0006, 0, 0, 0] }
+        } }
     };
-    // Ricerche che aumentano il bonus Collezionista (bonus[6] > 0): id → frazionePerLivello.
-    const LF_RES_COLL = { '2118': 0.002 };
+    const LF_RESEARCH_BOOST_BUILDINGS = {"humans":{"1011":0.005},"rocktal":{},"mecha":{"3007":0.003,"3011":0.004},"kaelesh":{"4007":0.0025}};
+    const METAL_BOOSTER_PCTS = [10,20,30,40];
+    const RES_AMP_PCTS = [15,20,25,30,40];
 
-    // Contributo LF (frazioni raw) di UN pianeta al bonus globale metallo + collector.
-    // Replica src/composables/useOgameFormulas.js#calcPlanetLFContribution, limitato a
-    // metallo e collectorBonus (gli unici termini che incidono sulla produzione di metallo).
-    // Moltiplicatore (formula additiva OGame): 1 + livello specie attiva × 0.1% + boost
-    // degli edifici della specie ATTIVA. Vale per TUTTE le ricerche del pianeta, ma gli
-    // edifici di specie usate in passato restano sul pianeta inattivi e non contano.
-    // Replica src/composables/useOgameFormulas.js#calcPlanetResearchMult.
-    const LF_RESEARCH_BOOST_BUILDINGS = {
-        humans:  { '1011': 0.005 },                  // Metropolis            0.5%/lvl
-        rocktal: {},
-        mecha:   { '3007': 0.003, '3011': 0.004 },   // HPT 0.3%/lvl, Chip Mass 0.4%/lvl
-        kaelesh: { '4007': 0.0025 }                  // Cloning Lab           0.25%/lvl
+    // src/composables/numberFormat.js
+    // Numeri interi con separatore delle migliaia sempre presente: in it-IT Intl non raggruppa
+    // i numeri a 4 cifre ("7500" accanto a "28.000" nelle colonne).
+    const NUM_FMT = new Intl.NumberFormat('it-IT', { useGrouping: 'always' });
+    const formatInt = (n) => NUM_FMT.format(Math.floor(n));
+    // Percentuali e decimali con la virgola italiana e un numero fisso di cifre
+    const formatPct = (v, d = 2) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v || 0);
+
+    // src/composables/productionFormulas.js
+    // Formule della produzione di metallo e dei bonus LF.
+    // Modulo puro: lo usano il sito (useOgameFormulas.js) e l'exporter, che ne riceve una copia
+    // generata da scripts/sync-exporter.js. Dopo una modifica: npm run exporter:sync
+
+    // Produzione base della miniera
+    // mineBase = 30 * Eco * PosMult * Lvl * 1.1^Lvl
+    const calcMineProduction = (level, ecoSpeed, posMult) => {
+        if (level <= 0) return 0;
+        return Math.floor(30 * ecoSpeed * posMult * level * Math.pow(1.1, level));
     };
-    function lfContribMetal(p) {
-        const contrib = { metal: 0, collectorBonus: 0 };
-        const lfData   = p.lfResearch || {};
-        const lfActive = p.lfActive || {};
-        const lfLevel  = parseInt(p.lifeformLevel) || 0;
 
-        const bld   = p.lfBuildings || {};
-        const rates = LF_RESEARCH_BOOST_BUILDINGS[p.lifeform || 'humans'] || {};
-        let mult = 1 + lfLevel * 0.001;
-        for (const [id, rate] of Object.entries(rates)) mult += (parseInt(bld[id]) || 0) * rate;
-
-        for (const [idStr, level] of Object.entries(lfData)) {
-            const lvl = parseInt(level) || 0;
-            if (lvl <= 0) continue;
-            if (lfActive[idStr] !== true) continue;   // solo ricerche ATTIVE, come nell'app
-            const m = LF_RES_METAL[idStr];
-            if (m) contrib.metal += Math.min(lvl * m[0] * mult, m[1] || Infinity);
-            const c = LF_RES_COLL[idStr];
-            if (c) contrib.collectorBonus += lvl * c * mult;
-        }
-        return contrib;
-    }
-
-    // Bonus globale ricerche LF (in %) su tutto l'account. Le ricerche LF sono account-wide:
-    // ogni pianeta contribuisce al pool globale, applicato ugualmente a tutti i pianeti.
-    // Replica calcLFResearchBonus (solo metallo + collectorBonus).
-    function lfResearchPercent(planets) {
-        const acc = { metal: 0, collectorBonus: 0 };
-        (planets || []).forEach(p => {
-            const c = lfContribMetal(p);
-            acc.metal += c.metal;
-            acc.collectorBonus += c.collectorBonus;
-        });
-        // fromResearch: c'è almeno un livello di ricerca LF → il totale manuale/importato
-        // (lfBonus) è ignorato, altrimenti le ricerche verrebbero contate due volte.
-        const fromResearch = (planets || []).some(p => Object.values(p.lfResearch || {}).some(v => v > 0));
-        return { metal: acc.metal * 100, collectorBonus: acc.collectorBonus * 100, fromResearch };
-    }
-
+    // Moltiplicatore della posizione
     const getPosMult = (pos) => {
         pos = parseInt(pos);
         if (pos === 8) return 1.35;
@@ -454,127 +402,919 @@
         return 1.0;
     };
 
-    // Produzione oraria di metallo di un singolo pianeta.
-    // Replica esattamente la formula di src/composables/useProfiles.js#calcDailyProduction
-    // (ciclo per-pianeta). `settings.playerClass` è 'collector' | 'other' (general/explorer
-    // danno lo stesso metallo → mappati entrambi a 'other').
-    function planetHourlyMetal(p, settings, lfResearchPct) {
-        const ecoSpeed  = settings.ecoSpeed || 1;
-        const isCollector = settings.playerClass === 'collector';
-        const collFactor = 1 + ((settings.rocktalEnhancement || 0) / 100) + ((lfResearchPct.collectorBonus || 0) / 100);
+    // Numero massimo di crawler che lavorano
+    const calcCrawlerCap = (metal, crystal, deut, isCollector, hasGeologist, rocktalEnhancement = 0) => {
+        const mineSum = parseInt(metal||0) + parseInt(crystal||0) + parseInt(deut||0);
+        let max = mineSum * 8;
 
-        const met     = parseInt(p.metal) || 0;
-        const posMult = getPosMult(p.pos || 8);
+        if (isCollector && hasGeologist) {
+            const collFactor = 1 + (parseFloat(rocktalEnhancement || 0) / 100);
+            const geoBonus = 0.1 * collFactor;
+            max = Math.floor(max * (1 + geoBonus));
+        }
+
+        return max;
+    };
+
+    // ─── Calcolo produzione oraria metallo per un singolo pianeta ─────────────
+    // Unica fonte di verità usata da MetalCalc, PlanetCard e useStrategy.
+    // Restituisce tutti i valori numerici necessari al display e al calcolo.
+    //
+    // options:
+    //   lifeform — override della lifeform (per il planner); default: planet.lifeform
+    //
+    // Nota: "bonusProd" è il contributo del totPerc sul mineBase (non arrotondato);
+    // il totale orario è natProd + mineBase + bonusProd e va arrotondato solo sul
+    // giornaliero (Math.floor(hourly * 24)). La somma di .total su tutti i pianeti
+    // è esattamente uguale all'hourly del footer MetalCalc.
+    const calcPlanetMetalProduction = (planet, settings, lfResearchPct, options = {}) => {
+        const { lifeform: lfOverride = null } = options;
+
+        const ecoSpeed   = settings.ecoSpeed || 1;
+        const isCollector = settings.playerClass === 'collector';
+        const collFactor  = 1
+            + ((settings.rocktalEnhancement || 0) / 100)
+            + ((lfResearchPct?.collectorBonus  || 0) / 100);
+
+        const met      = parseInt(planet.metal) || 0;
+        const posMult  = getPosMult(planet.pos);
         const natProd  = Math.floor(30 * ecoSpeed * posMult);
-        const mineBase = met <= 0 ? 0 : Math.floor(30 * ecoSpeed * posMult * met * Math.pow(1.1, met));
+        const mineBase = calcMineProduction(met, ecoSpeed, posMult);
 
         let totPerc = (settings.plasma || 0) * 1;
-        if (settings.geologist) totPerc += 10;
-        if (settings.staff)     totPerc += 2;
-        if (isCollector)                        totPerc += 25 * collFactor;
-        if (settings.allyClass === 'trader')    totPerc += 5;
-        totPerc += (parseInt(p.item) || 0) + (parseInt(p.itemCustom) || 0);
-        if (p.lifeform === 'rocktal')      totPerc += (parseInt(p.magma) || 0) * 2;
-        else if (p.lifeform === 'humans')  totPerc += (parseInt(p.human) || 0) * 1.5;
-        // Bonus LF: dalle ricerche (globale) oppure il totale della pagina Bonus LF, mai entrambi
-        totPerc += lfResearchPct.fromResearch ? (lfResearchPct.metal || 0) : (settings.lfBonus || 0);
+        if (settings.geologist)           totPerc += 10;
+        if (settings.staff)               totPerc += 2;
+        if (isCollector)                  totPerc += 25 * collFactor;
+        if (settings.allyClass === 'trader') totPerc += 5;
+        totPerc += (parseInt(planet.item) || 0) + (parseInt(planet.itemCustom) || 0);
 
-        const mineSum = met + (parseInt(p.crystal) || 0) + (parseInt(p.deuterium) || 0);
-        let maxCraw = mineSum * 8;
-        if (isCollector && settings.geologist) maxCraw = Math.floor(maxCraw * (1 + 0.1 * collFactor));
-        const actCraw = Math.min(parseInt(p.crawlers) || 0, maxCraw);
+        const lf = lfOverride || planet.lifeform || 'humans';
+        if (lf === 'rocktal') totPerc += (parseInt(planet.magma) || 0) * 2;
+        else if (lf === 'humans') totPerc += (parseInt(planet.human) || 0) * 1.5;
+
+        // Bonus LF: o calcolato dalle ricerche (globale, account-wide) o il totale
+        // manuale settings.lfBonus — mai entrambi. Il totale manuale (o quello
+        // importato dalla pagina Bonus LF) include già tutte le ricerche, quindi
+        // sommarlo a lfResearchPct.metal conterebbe le ricerche due volte.
+        totPerc += lfResearchPct?.fromResearch
+            ? (lfResearchPct.metal || 0)
+            : (settings.lfBonus || 0);
+
+        const maxCraw  = calcCrawlerCap(met, planet.crystal, planet.deuterium,
+                                        isCollector, settings.geologist, settings.rocktalEnhancement);
+        const rawCraw  = parseInt(planet.crawlers) || 0;
+        const actCraw  = Math.min(rawCraw, maxCraw);
         if (actCraw > 0) {
             let mult = 0.02;
             if (isCollector) {
                 mult *= (1 + (50 * collFactor) / 100);
-                if (p.overload) mult *= 1.5;
+                if (planet.overload) mult *= 1.5;
             }
             totPerc += Math.min(actCraw * mult, 50);
         }
-        // Bonus non arrotondato, come OGame: si arrotonda solo il giornaliero
-        return natProd + mineBase + mineBase * (totPerc / 100);
+
+        // Come OGame: si arrotondano produzione naturale e base miniera, NON il bonus.
+        // Il totale orario resta frazionario e si arrotonda solo il giornaliero
+        // (verificato al metallo sul valore del "Pacchetto Metallo" di un account
+        // reale: arrotondando anche il bonus si perdevano ~256 metallo al giorno).
+        const bonusProd = mineBase * (totPerc / 100);
+        return {
+            natProd,
+            mineBase,
+            totPerc,
+            bonusProd,
+            total: natProd + mineBase + bonusProd,
+            maxCraw,
+            actCraw,
+            collFactor,
+            isCrawCapReached: rawCraw > maxCraw
+        };
+    };
+
+    // Bonus GLOBALE delle ricerche LF: ogni pianeta contribuisce al totale dell'account, che si
+    // applica ugualmente a tutti i pianeti, anche con ricerche di altre specie.
+    // Bonus per livello: [metal, crystal, deut, metalCap, crystalCap, deutCap, collectorBonus]
+    //   0-2: frazione per livello (0.0006 = 0,06%) · 3-5: tetto (0 = nessuno) · 6: bonus Collezionista
+    // Il tetto vale per ricerca e per pianeta, quindi il totale è la somma dei contributi: il
+    // planner può aggiornare un pianeta alla volta.
+
+    // Moltiplicatore delle ricerche di un pianeta (additivo, come OGame):
+    //   1 + livello della specie attiva × 0,1% + edifici della specie attiva (quote in
+    //   LF_RESEARCH_BOOST_BUILDINGS). Gli edifici di specie usate in passato non contano.
+    const calcPlanetResearchMult = (p) => {
+        const lfLevel = parseInt(p.lifeformLevel) || 0;
+        const bld     = p.lfBuildings || {};
+        const rates   = LF_RESEARCH_BOOST_BUILDINGS[p.lifeform || 'humans'] || {};
+        let mult = 1 + lfLevel * 0.001;
+        for (const [id, rate] of Object.entries(rates)) mult += (parseInt(bld[id]) || 0) * rate;
+        return mult;
+    };
+
+    // Solo le ricerche LF con almeno un bonus produzione, nello stesso ordine del
+    // database (specie, poi id): le altre contribuiscono 0. Calcolata una volta:
+    // calcPlanetLFContribution è il punto più caldo del planner.
+    const LF_BONUS_RESEARCH = [];
+    for (const species of ['humans', 'rocktal', 'mecha', 'kaelesh']) {
+        const catData = OGAME_DB[`lf_${species}_res`];
+        if (!catData) continue;
+        for (const [idStr, itemData] of Object.entries(catData.items || {})) {
+            const bonus = itemData.bonus;
+            if (bonus && bonus.some(v => v)) LF_BONUS_RESEARCH.push([idStr, bonus]);
+        }
     }
 
-    // Costruisce il modello { settings, planets } dai dati raccolti `d`, con la STESSA
-    // mappatura di src/composables/useProfiles.js#importFromExporter (classi, ufficiali,
-    // lfActive/lfResearch da planetResearches/activeResearches). Così i numeri mostrati
-    // qui coincidono con quelli che l'app calcolerebbe dopo l'import.
-    const LF_NAME_TO_APP = { 'Humans': 'humans', 'Rocktal': 'rocktal', 'Mechas': 'mecha', 'Kaelesh': 'kaelesh' };
-    const LF_APP_TO_NUM  = { humans: 1, rocktal: 2, mecha: 3, kaelesh: 4 };
-    function buildProductionModel() {
-        // Classe giocatore reale: solo 'collector' conta per il metallo; il resto → 'other'.
-        const realClass = d.playerClass === 'collector' ? 'collector' : 'other';
+    const calcPlanetLFContribution = (p) => {
+        const contrib = { metal: 0, crystal: 0, deuterium: 0, collectorBonus: 0 };
+        const lfData   = p.lfResearch || {};
+        const lfActive = p.lfActive || {};
+        let mult = null;   // calcolato solo se serve
 
-        // Ufficiali → geologo + staff completo (5 su 5)
-        const officers = d.officers || {};
-        const geologist = officers.geologist?.active === true;
-        const ROLES = ['commander', 'admiral', 'engineer', 'geologist', 'technocrat'];
-        const staff = ROLES.every(r => officers[r]?.active === true);
+        for (const [idStr, bonus] of LF_BONUS_RESEARCH) {
+            const level = parseInt(lfData[idStr]) || 0;
+            if (level <= 0) continue;
+            if (lfActive[idStr] !== true) continue;
+            if (mult === null) mult = calcPlanetResearchMult(p);
 
-        const settings = {
-            ecoSpeed: Number(d.universeSpeed) || 1,
-            playerClass: realClass,
-            rocktalEnhancement: 0,
-            allyClass: d.allianceClass === 'trader' ? 'trader' : 'none',
-            plasma: Number(d.settings?.plasma) || 0,
-            geologist,
-            staff,
-            lfBonus: parseFloat(String(d.lfBonuses?.metal || '0').replace(',', '.')) || 0
+            contrib.metal          += Math.min(level * (bonus[0] || 0) * mult, bonus[3] || Infinity);
+            contrib.crystal        += Math.min(level * (bonus[1] || 0) * mult, bonus[4] || Infinity);
+            contrib.deuterium      += Math.min(level * (bonus[2] || 0) * mult, bonus[5] || Infinity);
+            contrib.collectorBonus += level * (bonus[6] || 0) * mult;
+        }
+        return contrib;
+    };
+
+    // True se almeno un pianeta ha livelli di ricerca LF (anche non attivi):
+    // in quel caso il bonus LF arriva dalle ricerche e il campo manuale è ignorato.
+    const hasLFResearchData = (planets) =>
+        Array.isArray(planets) && planets.some(p => Object.values(p.lfResearch || {}).some(v => v > 0));
+
+    // Sorgente del bonus LF: le ricerche se ci sono dati, a meno che il profilo
+    // non usi il totale manuale (settings.lfBonusManual, solo profili non sincronizzati).
+    const lfFromResearch = (planets, settings) => !settings?.lfBonusManual && hasLFResearchData(planets);
+
+    const calcLFResearchBonus = (planets, settings) => {
+        if (!Array.isArray(planets) || planets.length === 0)
+            return { metal: 0, crystal: 0, deuterium: 0, collectorBonus: 0, fromResearch: false };
+
+        const bonusPerc = { metal: 0, crystal: 0, deuterium: 0, collectorBonus: 0 };
+
+        planets.forEach(p => {
+            const c = calcPlanetLFContribution(p);
+            bonusPerc.metal          += c.metal;
+            bonusPerc.crystal        += c.crystal;
+            bonusPerc.deuterium      += c.deuterium;
+            bonusPerc.collectorBonus += c.collectorBonus;
+        });
+
+        return {
+            metal:          bonusPerc.metal * 100,
+            crystal:        bonusPerc.crystal * 100,
+            deuterium:      bonusPerc.deuterium * 100,
+            collectorBonus: bonusPerc.collectorBonus * 100,
+            fromResearch:   lfFromResearch(planets, settings)
+        };
+    };
+
+    // src/composables/exporterImport.js
+    // Conversione dei dati dell'OValue Exporter nel modello `production` di un profilo.
+    // Modulo puro (niente Vue, niente localStorage): lo usano sia l'import automatico
+    // dall'exporter sia l'import manuale, i test sugli export reali e, in copia generata, il
+    // pannello dell'exporter (npm run exporter:sync).
+
+
+    const LF_MAP = { 'Humans': 'humans', 'Rocktal': 'rocktal', 'Mechas': 'mecha', 'Kaelesh': 'kaelesh' };
+    const LF_NUMBER = { humans: 1, rocktal: 2, mecha: 3, kaelesh: 4 };
+    const CLASS_MAP = {
+        // vecchio formato IT (esportatore ≤3.2.x)
+        'Collezionista': 'collector', 'Generale': 'other', 'Esploratore': 'other',
+        // nuovo formato neutro (esportatore ≥3.3.0) + EN/DE/FR
+        'collector': 'collector', 'general': 'other', 'explorer': 'other',
+        'Collector': 'collector', 'General': 'other', 'Explorer': 'other',
+        'Sammler': 'collector', 'Allgemein': 'other', 'Entdecker': 'other',
+        'Collecteur': 'collector', 'Général': 'other', 'Explorateur': 'other'
+    };
+
+    // Produzione giornaliera di metallo (arrotondata come OGame: solo il giornaliero).
+    const calcDailyProduction = (settings, planets) => {
+        if (!Array.isArray(planets) || planets.length === 0) return 0;
+        // Bonus globale: somma di tutti i pianeti, applicato ugualmente a ciascuno
+        const lfResearchPct = calcLFResearchBonus(planets, settings);
+        let hourly = 0;
+        planets.forEach(p => {
+            hourly += calcPlanetMetalProduction(p, settings, lfResearchPct).total;
+        });
+        return Math.floor(hourly * 24);
+    };
+
+    // Pianeti dell'export → pianeti del profilo.
+    const planetsFromExport = (raw) => raw.planets.map(p => {
+        // LF_MAP[rawLf] ?? 'humans' gestisce anche 'none'/null
+        const rawLf = p.lifeform || (raw.planetLifeforms?.[p.id]) || null;
+        const lifeform = LF_MAP[rawLf] ?? 'humans';
+        // Priorità: lfLevels dalla pagina LF (più affidabile) > per-pianeta dall'impero
+        const lifeformLevel = raw.lfLevels?.[String(LF_NUMBER[lifeform])] || p.lifeformLevel || 0;
+        // lfActive: default inattivo, contano solo le true esplicite.
+        // Priorità: planetResearches (pagina lfresearch / API) > activeResearches (lfbonuses)
+        const lfActive = {};
+        const perPlanetResearches = raw.planetResearches?.[String(p.id)];
+        if (perPlanetResearches) {
+            Object.keys(perPlanetResearches).forEach(key => { lfActive[key] = true; });
+        } else if (raw.lf_collected && Array.isArray(raw.activeResearches)) {
+            raw.activeResearches.forEach(numId => {
+                const key = String(numId);
+                if (key in (p.lfResearch || {})) lfActive[key] = true;
+            });
+        }
+        // Con planetResearches i livelli di quel pianeta sono più precisi
+        const lfResearch = perPlanetResearches
+            ? { ...p.lfResearch, ...perPlanetResearches }
+            : (p.lfResearch ?? {});
+        return {
+            gid: p.id ?? null,   // id del pianeta in OGame, per il confronto con la produzione reale
+            name: p.name ?? '',
+            pos: p.pos ?? 8,
+            metal: p.metal ?? 0,
+            crystal: p.crystal ?? 0,
+            deuterium: p.deuterium ?? 0,
+            magma: p.magma ?? 0,
+            human: p.human ?? 0,
+            crawlers: p.crawlers ?? 0,
+            item: p.item ?? 0,
+            itemCustom: p.itemCustom ?? 0,
+            lifeform,
+            overload: p.overload ?? false,
+            lifeformLevel,
+            lfResearch,
+            lfBuildings: p.lfBuildings ?? {},
+            lfActive
+        };
+    });
+
+    // Produzione reale di OGame accanto ai dati della stessa lettura: è ciò che serve a
+    // productionCheck.js per spiegare le differenze. null se l'exporter non la manda.
+    const gameCheckFromExport = (raw, production) => {
+        const real = raw.realMetal;
+        if (!real || !Object.keys(real).length || !Array.isArray(raw.planets) || !raw.planets.length) return null;
+        const at = Number(raw.realAt) || Number(raw._lastEmpireAPIFetch) || null;
+        // Pianeti riletti dal DOM, o livelli cambiati dopo la produzione: momenti diversi
+        const source = raw.planetsFrom?.source;
+        const comparable = !(source === 'dom' || source === 'mixed') && !(at && Number(raw.levelsChangedAt) > at);
+        return {
+            at, comparable,
+            settings: { ...production.settings },
+            planets: production.planets.map((p, i) => {
+                const id = raw.planets[i].id;
+                const lifeform = LF_MAP[raw.realLifeforms?.[id]] || null;
+                return {
+                    data: JSON.parse(JSON.stringify(p)),
+                    real: real[id] != null ? Number(real[id]) : null,
+                    lifeform,
+                    lifeformLevel: lifeform ? (raw.lfLevels?.[String(LF_NUMBER[lifeform])] || 0) : 0,
+                    ampUnknown: !!raw.planets[i].ampUnknown,
+                    scanner: Number(raw.scannerLevels?.[id]) || 0,
+                    page: raw.pageCheck?.[id] || null
+                };
+            })
+        };
+    };
+
+    // Applica un export a `production` (settings + pianeti + daily). Muta e restituisce production.
+    const applyExportToProduction = (production, raw) => {
+        const s = production.settings;
+        if (raw.playerClass && raw.playerClass !== 'none') {
+            s.playerClass = CLASS_MAP[raw.playerClass] ?? s.playerClass;
+        }
+        // Classe alleanza (esportatore ≥3.7.0): OValue applica il +5% solo per 'trader'
+        if (raw.allianceClass) s.allyClass = raw.allianceClass === 'trader' ? 'trader' : 'none';
+        if (raw.settings?.plasma != null) s.plasma = Number(raw.settings.plasma);
+        if (raw.universeSpeed != null) s.ecoSpeed = Number(raw.universeSpeed);
+        // Dati dal gioco: il bonus LF torna a essere calcolato dalle ricerche
+        delete s.lfBonusManual;
+        if (raw.lfBonuses?.metal) s.lfBonus = parseFloat(String(raw.lfBonuses.metal).replace(',', '.')) || 0;
+
+        // Ufficiali → geologo + staff completo. Vecchio formato IT (≤3.2.x) e CSS-class (≥3.3.0)
+        if (raw.officers) {
+            const geologo = raw.officers['geologist'] || raw.officers['Geologo'];
+            if (geologo) s.geologist = geologo.active === true;
+            const OLD = ['Comandante', 'Ammiraglio', 'Ingegnere', 'Geologo', 'Tecnico'];
+            const NEW = ['commander', 'admiral', 'engineer', 'geologist', 'technocrat'];
+            const ORDER = NEW.some(n => raw.officers[n] !== undefined) ? NEW : OLD;
+            if (ORDER.some(n => raw.officers[n] !== undefined)) {
+                s.staff = ORDER.every(n => raw.officers[n]?.active === true);
+            }
+        }
+
+        // Copia dei valori letti dal gioco: Production Core la usa per "Ripristina dal gioco"
+        // dopo una modifica manuale delle impostazioni account.
+        production.gameSettings = {
+            ecoSpeed: s.ecoSpeed, playerClass: s.playerClass, allyClass: s.allyClass,
+            plasma: s.plasma, geologist: s.geologist, staff: s.staff, lfBonus: s.lfBonus,
         };
 
-        const planetResearches = d.planetResearches || {};
-        const activeResearches = Array.isArray(d.activeResearches) ? d.activeResearches : [];
-        const planets = (Array.isArray(d.planets) ? d.planets : []).map(p => {
-            const rawLf   = p.lifeform || d.planetLifeforms?.[p.id] || null;
-            const lifeform = LF_NAME_TO_APP[rawLf] || 'humans';
-            const lfNumber = LF_APP_TO_NUM[lifeform];
-            const lifeformLevel = d.lfLevels?.[String(lfNumber)] || p.lifeformLevel || 0;
+        if (Array.isArray(raw.planets) && raw.planets.length > 0) {
+            production.planets = planetsFromExport(raw);
+        }
+        production.daily = calcDailyProduction(s, production.planets);
+        const check = gameCheckFromExport(raw, production);
+        if (check) production.gameCheck = check; else delete production.gameCheck;
+        return production;
+    };
 
-            // lfActive/lfResearch: priorità planetResearches (pagina lfresearch) > activeResearches
-            const lfActive = {};
-            const perPlanet = planetResearches[String(p.id)];
-            let lfResearch = p.lfResearch || {};
-            if (perPlanet) {
-                Object.keys(perPlanet).forEach(k => { lfActive[k] = true; });
-                lfResearch = { ...p.lfResearch, ...perPlanet };
-            } else if (d.lf_collected) {
-                activeResearches.forEach(numId => {
-                    const k = String(numId);
-                    if (k in (p.lfResearch || {})) lfActive[k] = true;
-                });
+    // src/composables/productionCheck.js
+    // Perché OValue e OGame danno una produzione di metallo diversa.
+    //
+    // Confronta il calcolo con la produzione reale di accountInfo (production.gameCheck,
+    // scritto da exporterImport.js) e cerca le cause che riproducono il numero di OGame.
+    // Modulo puro: spiega soltanto, non cambia mai i dati del profilo. L'exporter ne riceve una
+    // copia generata (npm run exporter:sync).
+    //
+    // Livelli di certezza di una causa:
+    //   read → il gioco l'ha detto (pagina aperta, accountInfo, o modifica fatta in OValue)
+    //   num  → dedotta: con questa correzione i conti tornano
+    //   unk  → compatibile col numero, ma il numero da solo non basta a stabilirla
+
+    // Il calcolo riproduce OGame al metallo (tests/production.test.js), quindi lo scarto sano è
+    // il solo arrotondamento. La causa più piccola, 1 livello di Plasma, sposta oltre lo 0,1%
+    // fino a +900% di bonus: sotto quella soglia non c'è nulla da segnalare.
+    const ALERT_TOL = 0.001;
+    const FIT_TOL = 0.0002;      // scarto massimo per dire "con questa causa i conti tornano"
+    const PAGE_TOL = 0.011;      // il fattore letto dalla pagina è arrotondato all'1%
+    const HOUR = 3600000;
+
+    // Scanner di anomalie: litio/h = ⌊15,36 × livello × 1,1^livello × velocità⌋, 3 metallo per
+    // litio meno il Catalizzatore di conversione. Verificato al decimale su una pagina
+    // Impostazioni risorse reale (livello 40, ×10, catalizzatore 11,25% → 740.366,7 metallo/h).
+    const lithiumMetal = (level, speed, catalyst) =>
+        level > 0 ? Math.floor(15.36 * level * Math.pow(1.1, level) * (speed || 1)) * 3 * (1 - catalyst) : 0;
+    const MAX_CATALYST = 0.6;
+
+    const near = (calc, real, tol) => Math.abs(calc - real) <= Math.max(Math.abs(real) * tol, 2);
+
+    // Produzione oraria di un pianeta con un'ipotesi applicata
+    const predict = (p, settings, lf, h = {}) => {
+        const s = h.settings ? { ...settings, ...h.settings } : settings;
+        const pl = h.planet ? { ...p, ...h.planet } : p;
+        const r = calcPlanetMetalProduction(pl, s, lf);
+        let gross = r.total - r.natProd;
+        if (h.crawlerPct != null || h.capWithLf) {
+            const coll = s.playerClass === 'collector';
+            const perCrawler = 0.02 * (coll ? 1 + 0.5 * r.collFactor : 1);
+            const now = coll && pl.overload ? 1.5 : 1;
+            const k = h.crawlerPct != null ? h.crawlerPct / 100 : now;
+            let act = r.actCraw;
+            if (h.capWithLf) {
+                const mines = ['metal', 'crystal', 'deuterium'].reduce((a, f) => a + (parseInt(pl[f]) || 0), 0);
+                act = Math.min(parseInt(pl.crawlers) || 0, Math.floor(mines * 8 * (1 + 0.1 * r.collFactor)));
             }
+            gross += r.mineBase * (Math.min(act * perCrawler * k, 50) - Math.min(r.actCraw * perCrawler * now, 50)) / 100;
+        }
+        if (h.bonus) gross += r.mineBase * h.bonus / 100;
+        const spent = h.catalyst != null ? lithiumMetal(p.scanner, s.ecoSpeed, h.catalyst) : 0;
+        return r.natProd + gross * (h.factor ?? 1) - spent;
+    };
 
-            return {
-                name: p.name || '', pos: p.pos ?? 8,
-                metal: p.metal ?? 0, crystal: p.crystal ?? 0, deuterium: p.deuterium ?? 0,
-                magma: p.magma ?? 0, human: p.human ?? 0, crawlers: p.crawlers ?? 0,
-                item: p.item ?? 0, itemCustom: p.itemCustom ?? 0,
-                lifeform, overload: p.overload ?? false,
-                lifeformLevel, lfResearch, lfActive,
-                lfBuildings: p.lfBuildings || {}
+    const opt = (key, level, a, b, h) => ({ key, level, a, b, h });
+
+    // ── Ipotesi sull'account: valgono per tutti i pianeti ──────────────────────
+    const accountHypotheses = (S, lf, rows) => {
+        const coll = S.playerClass === 'collector';
+        const out = [
+            opt('playerClass', 'num', S.playerClass, coll ? 'other' : 'collector', { settings: { playerClass: coll ? 'other' : 'collector' } }),
+            opt('allyClass', 'num', S.allyClass, S.allyClass === 'trader' ? 'none' : 'trader', { settings: { allyClass: S.allyClass === 'trader' ? 'none' : 'trader' } }),
+            opt('geologist', 'num', !!S.geologist, !S.geologist, { settings: { geologist: !S.geologist } }),
+            opt('staff', 'num', !!S.staff, !S.staff, { settings: { staff: !S.staff } })
+        ];
+        const plasma = parseInt(S.plasma) || 0;
+        for (let n = Math.max(0, plasma - 15); n <= plasma + 15; n++)
+            if (n !== plasma) out.push(opt('plasma', 'num', plasma, n, { settings: { plasma: n } }));
+        if (coll && S.geologist && lf.collectorBonus > 0) out.push(opt('crawlerCap', 'num', null, null, { capWithLf: true }));
+        // Scarto di bonus uguale ovunque: ΔT che più pianeti condividono (mediana)
+        const deltas = rows.map(r => {
+            const { mineBase } = calcPlanetMetalProduction(r.p, S, lf);
+            return mineBase > 0 ? (r.real - r.calc) / mineBase * 100 : null;
+        }).filter(v => v != null).sort((x, y) => x - y);
+        const d = deltas[Math.floor(deltas.length / 2)];
+        // Conversione in litio: con i livelli dello scanner basta trovare il catalizzatore
+        const withScanner = rows.filter(r => r.p.scanner > 0);
+        if (withScanner.length) {
+            const cats = withScanner.map(r => 1 - (r.calc - r.real) / lithiumMetal(r.p.scanner, S.ecoSpeed, 0)).sort((x, y) => x - y);
+            const catalyst = cats[Math.floor(cats.length / 2)];
+            if (catalyst > -0.002 && catalyst < MAX_CATALYST) out.push(opt('lithium', 'num', null, null, { catalyst }));
+        } else if (d < -0.05) out.push(opt('lithiumMaybe', 'unk', null, null, { bonus: d }));
+        if (d && Math.abs(d) > 0.05) {
+            const now = lf.fromResearch ? lf.metal : (Number(S.lfBonus) || 0);
+            if (now + d >= -0.05) out.push(opt('lfBonus', 'unk', now, Math.max(0, now + d), { bonus: d }));
+        }
+        return out;
+    };
+
+    // ── Ipotesi sul singolo pianeta che riproducono `real` ─────────────────────
+    const planetOptions = (row, account, lf, base = {}) => {
+        // Con una causa di account già trovata si ragiona sull'account corretto
+        const S = { ...account, ...base.settings };
+        const { p, real, page, at } = row;
+        const out = [];
+        const tryH = (key, level, a, b, h) => {
+            const merged = { ...base, ...h };
+            if (near(predict(p, S, lf, merged), real, FIT_TOL)) out.push(opt(key, level, a, b, h));
+        };
+        const item = parseInt(p.item) || 0, amp = parseInt(p.itemCustom) || 0;
+        for (const v of [0, ...METAL_BOOSTER_PCTS]) if (v !== item) tryH('item', 'num', item, v, { planet: { item: v } });
+        for (const v of [0, ...RES_AMP_PCTS]) if (v !== amp) tryH('itemCustom', 'num', amp, v, { planet: { itemCustom: v } });
+        if (item && amp) tryH('items', 'num', item + amp, 0, { planet: { item: 0, itemCustom: 0 } });
+        if (parseInt(p.crawlers) > 0) {
+            const coll = S.playerClass === 'collector';
+            const now = coll && p.overload ? 150 : 100;
+            for (let v = 0; v <= (coll ? 150 : 100); v += 10) if (v !== now) tryH('crawlerPct', 'num', now, v, { crawlerPct: v });
+        }
+        if ((p.lifeform === 'rocktal' && parseInt(p.magma) > 0) || (p.lifeform === 'humans' && parseInt(p.human) > 0))
+            tryH('lifeform', 'num', p.lifeform, null, { planet: { lifeform: 'kaelesh' } });
+        for (const lfName of ['rocktal', 'humans'])
+            if (p.lifeform !== lfName && parseInt(lfName === 'rocktal' ? p.magma : p.human) > 0)
+                tryH('lifeform', 'num', p.lifeform, lfName, { planet: { lifeform: lfName } });
+
+        // Rendimento sotto il 100%: energia o percentuale della miniera
+        const full = predict(p, S, lf, base);
+        const nat = calcPlanetMetalProduction(p, S, lf).natProd;
+        const factor = full > nat ? (real - nat) / (full - nat) : 1;
+        if (factor > 0 && factor < 1 && !near(full, real, ALERT_TOL)) {
+            const pct = factor * 100, h = { factor };
+            const energy = page?.ratio ?? (page?.energyPct != null ? page.energyPct / 100 : (page?.balance >= 0 ? 1 : null));
+            const mine = page?.minePct != null ? page.minePct / 100 : null;
+            const low = energy != null && energy < 0.995;
+            if ((energy != null || mine != null) && (low || (mine ?? 1) < 1) &&
+                Math.abs((energy ?? 1) * (mine ?? 1) - factor) <= PAGE_TOL) {
+                // Il gioco dice il fattore e il numero lo conferma: le altre ipotesi cadono
+                const read = [];
+                if (low) read.push(opt('energy', 'read', null, energy * 100, h));
+                if ((mine ?? 1) < 1) read.push(opt('mine', 'read', null, mine * 100, h));
+                return { all: read, together: read.length > 1 };
+            }
+            // Una lettura vicina nel tempo che dice "tutto a posto" esclude la causa
+            const fresh = (t) => t && at && Math.abs(t - at) < HOUR;
+            const energyOk = energy != null && !low && fresh(page.energyAt || page.pageAt);
+            const mineOk = mine === 1 && fresh(page.pageAt);
+            const round = Math.round(pct / 10) * 10;
+            if (!mineOk && round >= 10 && round <= 90 && near(nat + (full - nat) * round / 100, real, FIT_TOL))
+                out.push(opt('mine', 'num', null, round, h));
+            if (!(energyOk && mineOk)) out.push(opt(energyOk ? 'mineOrOther' : 'slow', 'unk', null, pct, h));
+        }
+        if (row.ampUnknown) {
+            const { mineBase } = calcPlanetMetalProduction(p, S, lf);
+            const pct = amp + (real - full) / mineBase * 100;
+            // La percentuale è l'unica cosa che il gioco non ha saputo dire
+            if (pct > 0 && Math.abs(pct - Math.round(pct)) < 0.1 && pct <= 100)
+                out.unshift(opt('ampUnknown', 'num', amp, Math.round(pct), { planet: { itemCustom: Math.round(pct) } }));
+        }
+        return { all: out, together: false };
+    };
+
+    const optionId = (o) => `${o.key}|${o.a}|${o.b}`;
+    const publicOption = ({ key, level, a, b }) => ({ key, level, a, b });
+
+    // Differenze fra i dati letti dal gioco e la produzione che il gioco dichiara.
+    const explainGame = (check) => {
+        if (!check || !Array.isArray(check.planets)) return null;
+        const S = check.settings;
+        const result = { at: check.at, comparable: check.comparable !== false, species: [], lithium: null, lfRead: null, stopped: [], allStopped: false, account: null, planets: [] };
+        if (!result.comparable) return result;
+
+        let planets = check.planets.map(c => ({ ...c.data, scanner: c.scanner || 0 }));
+        let lf = calcLFResearchBonus(planets, S);
+        const build = () => check.planets.map((c, i) => ({
+            i, p: planets[i], real: c.real, page: c.page, at: check.at, ampUnknown: c.ampUnknown,
+            calc: calcPlanetMetalProduction(planets[i], S, lf).total,
+            nat: calcPlanetMetalProduction(planets[i], S, lf).natProd
+        })).filter(r => r.real != null && ((parseInt(r.p.metal) || 0) > 0 || r.p.scanner > 0 || r.page?.lithiumMetal > 0));
+        const fits = (rows, h) => rows.filter(r => near(predict(r.p, S, lf, h), r.real, FIT_TOL)).length;
+        let rows = build();
+        if (!rows.length) return result;
+
+        // 1. Specie diversa da quella che dichiara il gioco: vale solo se migliora i conti
+        const wrong = check.planets.map((c, i) => i).filter(i => check.planets[i].lifeform && check.planets[i].lifeform !== planets[i].lifeform);
+        if (wrong.length) {
+            const gap = (rs) => rs.reduce((s, r) => s + Math.abs(r.calc - r.real), 0);
+            const before = rows, oldPlanets = planets, oldLf = lf;
+            planets = planets.map((p, i) => wrong.includes(i)
+                ? { ...p, lifeform: check.planets[i].lifeform, lifeformLevel: check.planets[i].lifeformLevel || p.lifeformLevel } : p);
+            lf = calcLFResearchBonus(planets, S);
+            rows = build();
+            if (gap(rows) < gap(before) && !before.every(r => near(r.calc, r.real, ALERT_TOL))) {
+                const daily = before.reduce((s, r, k) => s + (r.calc - rows[k].calc) * 24, 0);
+                result.species = wrong.map(i => ({ i, name: check.planets[i].data.name, a: oldPlanets[i].lifeform, b: check.planets[i].lifeform }));
+                result.speciesDaily = daily;
+            } else { planets = oldPlanets; lf = oldLf; rows = before; }
+        }
+
+        // 2. Conversione in litio e bonus LF davvero attivo, dalla pagina Impostazioni risorse.
+        // Valgono solo se fanno tornare i conti su più pianeti di prima.
+        const pages = rows.filter(r => r.page?.lithiumMetal != null).sort((x, y) => (y.page.pageAt || 0) - (x.page.pageAt || 0));
+        if (pages.length) {
+            const lfNow = lf.fromResearch ? lf.metal : (Number(S.lfBonus) || 0);
+            const lfPct = pages.find(r => r.page.lfPct != null)?.page.lfPct;
+            const known = pages.find(r => r.page.lithiumMetal > 0 && r.p.scanner > 0);
+            const catalyst = known ? 1 - known.page.lithiumMetal / lithiumMetal(known.p.scanner, S.ecoSpeed, 0) : null;
+            // Metallo convertito: letto, oppure calcolato dallo scanner, oppure uguale a un pianeta letto
+            const amounts = (r) => r.page?.lithiumMetal != null ? [r.page.lithiumMetal]
+                : catalyst != null && r.p.scanner > 0 ? [0, lithiumMetal(r.p.scanner, S.ecoSpeed, catalyst)]
+                : [0, ...new Set(pages.map(q => q.page.lithiumMetal).filter(v => v > 0))];
+            const attempt = (bonus) => {
+                const lf2 = bonus == null ? lf : { ...lf, metal: bonus, fromResearch: true };
+                const list = rows.map(r => {
+                    const calc = calcPlanetMetalProduction(r.p, S, lf2).total;
+                    const all = amounts(r), hit = all.find(v => near(calc - v, r.real, FIT_TOL));
+                    return { ...r, calc, spent: hit ?? (all.length === 1 ? all[0] : 0), hit: hit != null };
+                });
+                return { lf2, bonus, list, n: list.filter(x => x.hit).length };
             };
+            const tries = [attempt(null)];
+            if (lfPct != null && Math.abs(lfPct - lfNow) > 0.05) tries.push(attempt(lfPct));
+            const win = tries.reduce((x, y) => (y.n > x.n ? y : x));
+            if (win.n > rows.filter(r => near(r.calc, r.real, FIT_TOL)).length) {
+                if (win.bonus != null) result.lfRead = {
+                    a: lfNow, b: win.bonus, daily: rows.reduce((s, r, k) => s + (r.calc - win.list[k].calc) * 24, 0)
+                };
+                const spending = win.list.filter(x => x.spent > 0);
+                if (spending.length) result.lithium = {
+                    i: spending[0].i, names: spending.map(x => x.p.name), all: spending.length === rows.length,
+                    level: spending.every(x => x.page?.lithiumMetal != null) ? 'read' : 'num',
+                    daily: spending.reduce((s, x) => s + x.spent * 24, 0)
+                };
+                // Da qui si ragiona sulla produzione prima della conversione
+                lf = win.lf2;
+                rows = win.list.map(({ spent, hit, ...r }) => ({ ...r, real: r.real + spent }));
+            }
+        }
+
+        // 3. Produzione ferma
+        // Senza miniera di metallo resta solo la produzione naturale: non è ferma
+        rows = rows.filter(r => (parseInt(r.p.metal) || 0) > 0 || !near(r.calc, r.real, ALERT_TOL));
+        const isStopped = (r) => (parseInt(r.p.metal) || 0) > 0 && r.real <= r.nat * 1.001 + 1;
+        const stopped = rows.filter(isStopped);
+        result.stopped = stopped.map(r => ({ i: r.i, name: r.p.name, daily: (r.calc - r.real) * 24 }));
+        result.allStopped = rows.length > 0 && stopped.length === rows.length;
+        rows = rows.filter(r => !isStopped(r));
+        if (!rows.length || rows.every(r => near(r.calc, r.real, ALERT_TOL))) return result;
+
+        // 4. Account o pianeti? Vince l'ipotesi che fa tornare più pianeti; a parità, nessuna
+        const accounts = accountHypotheses(S, lf, rows).map(o => ({ o, n: fits(rows, o.h) }));
+        const best = Math.max(0, ...accounts.map(x => x.n));
+        const healthy = rows.filter(r => near(r.calc, r.real, ALERT_TOL)).length;
+        let base = {};
+        if (best > healthy && (best === rows.length || (best >= 3 && best > rows.length / 2))) {
+            const options = accounts.filter(x => x.n === best).map(x => x.o);
+            // La stessa causa ripetuta su ogni pianeta dà lo stesso numero: va detto
+            if (best === rows.length) {
+                const lists = rows.filter(r => !near(r.calc, r.real, ALERT_TOL)).map(r => planetOptions(r, S, lf).all);
+                const common = lists[0].filter(o => o.level !== 'unk' && lists.every(l => l.some(x => optionId(x) === optionId(o))));
+                options.push(...common.map(o => ({ ...o, everywhere: true })));
+            }
+            base = options[0].h;
+            const shifted = rows.map(r => ({ r, c: predict(r.p, S, lf, base) }));
+            result.account = {
+                options: options.map(o => ({ ...publicOption(o), everywhere: !!o.everywhere })),
+                daily: shifted.reduce((s, x) => s + (x.r.calc - x.c) * 24, 0)
+            };
+            rows = shifted.map(x => ({ ...x.r, calc: x.c }));
+        }
+
+        // 5. Quello che resta, pianeta per pianeta
+        result.planets = rows.filter(r => !near(r.calc, r.real, ALERT_TOL)).map(r => {
+            const { all, together } = planetOptions(r, S, lf, base);
+            return { i: r.i, name: r.p.name, real: r.real, calc: r.calc, daily: (r.calc - r.real) * 24, options: all.map(publicOption), together };
+        });
+        return result;
+    };
+
+    const hourly = (settings, planets) => {
+        const lf = calcLFResearchBonus(planets, settings);
+        return planets.reduce((s, p) => s + calcPlanetMetalProduction(p, settings, lf).total, 0);
+    };
+    // Totali del giorno. Se manca la produzione reale di qualche pianeta il confronto dei
+    // totali non avrebbe senso: `real` resta null.
+    const gameTotals = (check) => {
+        if (!check || check.planets.some(c => c.real == null)) return { real: null, calc: null };
+        return {
+            real: check.planets.reduce((s, c) => s + c.real, 0) * 24,
+            calc: hourly(check.settings, check.planets.map(c => c.data)) * 24
+        };
+    };
+
+    // src/composables/productionCauses.js
+    // Le cause trovate da productionCheck.js come elenco pronto da mostrare: titolo, testo,
+    // metallo al giorno, certezza e pagina di OGame in cui intervenire. Stesso elenco nel
+    // Production Core e nel pannello dell'exporter (copia generata: npm run exporter:sync).
+
+    const LABEL = {
+        playerClass: 'lbl_player_class', allyClass: 'lbl_ally_class', geologist: 'lbl_geo', staff: 'lbl_staff',
+        plasma: 'lbl_plasma', lfBonus: 'lbl_lf_bonus', item: 'lbl_item', itemCustom: 'lbl_item_additional',
+        lifeform: 'lbl_lifeform', crawlerPct: 'lbl_crawlers'
+    };
+    const PERCENT = ['item', 'itemCustom', 'items', 'crawlerPct', 'lfBonus', 'rocktalEnhancement'];
+    const SENTENCE = { energy: 'chk_energy', mine: 'chk_mine', slow: 'chk_slow', mineOrOther: 'chk_other' };
+    const ITEM_KEYS = ['item', 'itemCustom', 'items', 'ampUnknown'];
+
+    const signed = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatInt(Math.abs(Math.round(n)))}`;
+
+    // t = traduzione di una chiave nella lingua in uso; labels = etichette di altri campi
+    const causeTexts = (t, labels = {}) => {
+        const fill = (key, vars) => Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, () => v), t(key));
+        const pct = (v) => formatPct(v, Number.isInteger(Math.round(v * 100) / 100) ? 0 : 1);
+        const value = (key, v) => {
+            if (key === 'playerClass') return t(v === 'collector' ? 'opt_collector' : 'opt_general');
+            if (key === 'allyClass') return t(v === 'trader' ? 'opt_trader' : 'opt_none');
+            if (key === 'lifeform') return v ? t('opt_' + v) : t('chk_lf_other');
+            if (typeof v === 'boolean') return t(v ? 'chk_yes' : 'chk_no');
+            if (key === 'lfBonus') return v == null ? t('lbl_auto') : `${formatPct(v, 2)}%`;
+            return PERCENT.includes(key) ? `${v}%` : formatInt(Number(v) || 0);
+        };
+        const label = (key) => key === 'items' ? `${t('lbl_item')} + ${t('lbl_item_additional')}` : t(LABEL[key] || labels[key]);
+        const compare = (key, a, b) => fill('chk_compare', { k: label(key), a: value(key, a), b: value(key, b) });
+        const causeText = (o) => {
+            let s;
+            if (SENTENCE[o.key]) s = fill(SENTENCE[o.key], { p: pct(o.b) });
+            else if (o.key === 'ampUnknown') s = fill('chk_amp_unknown', { p: o.b });
+            else if (o.key === 'lithium') s = t('chk_lithium');
+            else if (o.key === 'lithiumMaybe') s = t('chk_lithium_maybe');
+            else if (o.key === 'crawlerCap') s = t('chk_crawler_cap');
+            else s = compare(o.key, o.a, o.b);
+            return o.everywhere ? `${s} (${t('chk_everywhere')})` : s;
+        };
+
+        // Solo una causa unica è una conclusione: con più cause compatibili va verificato
+        const group = (title, options, daily, page, i, together = false) => ({
+            title, daily, page, i,
+            level: together ? 'read' : options.length === 1 ? options[0].level : 'unk',
+            intro: together ? t('chk_together') : options.length > 1 ? t('chk_one_of') : '',
+            lines: options.length ? options.map(causeText) : [t('chk_unknown')]
         });
 
-        return { settings, planets, realClass };
-    }
+        // game = explainGame(check). Ordine: metallo spostato, dal più grande.
+        // page: 'settings' | 'research' | 'empire' | 'overview' | null; i: indice del pianeta o null
+        const listCauses = (game) => {
+            if (!game || !game.comparable) return [];
+            const all = t('chk_all_planets');
+            if (game.allStopped) return [{
+                title: all, daily: game.stopped.reduce((s, x) => s + x.daily, 0), level: 'num', intro: '',
+                lines: [t('chk_vacation')], page: null, i: null
+            }];
+            const out = [];
+            if (game.species.length) out.push({
+                title: game.species.map(x => x.name).join(', '), daily: game.speciesDaily, level: 'read', intro: '',
+                lines: game.species.map(x => `${game.species.length > 1 ? `${x.name} · ` : ''}${compare('lifeform', x.a, x.b)}`),
+                page: 'overview', i: game.species[0].i
+            });
+            if (game.lithium) out.push({
+                key: 'lithium', title: game.lithium.all ? all : game.lithium.names.join(', '),
+                daily: game.lithium.daily, level: game.lithium.level, intro: '', lines: [t('chk_lithium')],
+                page: 'settings', i: game.lithium.i
+            });
+            if (game.lfRead) out.push({
+                title: all, daily: game.lfRead.daily, level: 'read', intro: '',
+                lines: [compare('lfBonus', game.lfRead.a, game.lfRead.b), ...(game.lfRead.b < game.lfRead.a ? [t('chk_lf_inactive')] : [])],
+                page: 'research', i: null
+            });
+            // La pagina Impostazioni risorse elenca classe, ufficiali, Plasma, LF e conversione
+            if (game.account) out.push(group(all, game.account.options, game.account.daily, 'settings', null));
+            game.stopped.forEach(x => out.push({
+                title: x.name, daily: x.daily, level: 'num', intro: '', lines: [t('chk_stopped')], page: 'settings', i: x.i
+            }));
+            game.planets.forEach(x => {
+                const items = x.options.length > 0 && x.options.every(o => ITEM_KEYS.includes(o.key));
+                out.push(group(x.name, x.options, x.daily, items ? 'empire' : 'settings', x.i, x.together));
+            });
+            return out.sort((a, b) => Math.abs(b.daily) - Math.abs(a.daily));
+        };
+        return { fill, label, compare, listCauses };
+    };
 
-    // Produzione 24h totale (e per-pianeta) per una data classe simulata.
-    // classOverride: 'collector' | 'other' | null (usa la classe reale).
-    function computeProduction(model, classOverride) {
-        const settings = classOverride
-            ? { ...model.settings, playerClass: classOverride }
-            : model.settings;
-        const lfPct = lfResearchPercent(model.planets);
-        let hourly = 0;
-        const perPlanet = model.planets.map(p => {
-            const h = planetHourlyMetal(p, settings, lfPct);
-            hourly += h;
-            return { name: p.name, pos: p.pos, lifeform: p.lifeform, daily: h * 24 };
-        });
-        return { daily: Math.floor(hourly * 24), perPlanet };
-    }
+    // Solo conversione in litio: OValue è giusto, il metallo viene speso dopo
+    const isOnlyLithium = (causes) => causes.length > 0 && causes.every(c => c.key === 'lithium');
 
-    // ── STATO ────────────────────────────────────────────────────────────────
+    // src/locales/*.json
+    const TEXTS = {
+    it: {
+        chk_all_planets: "Tutti i pianeti",
+        chk_amp_unknown: "Amplificatore di risorse attivo che l'Exporter non riconosce: dai conti risulta {p}%.",
+        chk_compare: "{k}: {a} in OValue, {b} in OGame",
+        chk_crawler_cap: "Crawler oltre il limite: OGame ne fa lavorare più di quanti ne conta OValue.",
+        chk_diff: "Differenza",
+        chk_energy: "Energia insufficiente: resa delle miniere {p}%. Serve più energia.",
+        chk_everywhere: "su ogni pianeta",
+        chk_lf_inactive: "Di solito alcune ricerche LF selezionate non sono ancora attive, per esempio per la popolazione bassa.",
+        chk_lf_other: "un'altra",
+        chk_lithium: "Conversione in litio: lo Scanner di anomalie consuma questo metallo dopo la produzione. Il Pacchetto Metallo segue la produzione netta: prima di aprire i pacchetti, in OGame togli la conversione dal metallo.",
+        chk_lithium_maybe: "Forse conversione del metallo in litio: apri in OGame le Impostazioni risorse di un pianeta con l'Exporter attivo per saperlo con certezza.",
+        chk_lv_num: "dedotta dal numero",
+        chk_lv_read: "letta dal gioco",
+        chk_lv_unk: "da verificare",
+        chk_mine: "Percentuale della miniera di metallo abbassata nelle Impostazioni risorse: {p}%.",
+        chk_no: "no",
+        chk_ok: "Coincide con OGame",
+        chk_old: "Dati di oltre un giorno fa: se in OGame vedi un altro valore, aggiorna con l'Exporter.",
+        chk_one_of: "Il numero è compatibile con più cause:",
+        chk_other: "Resa della miniera {p}%, ma l'energia era sufficiente: controlla la percentuale della miniera e gli item attivi.",
+        chk_per_day: "metallo al giorno",
+        chk_read_at: "Lettura del {d}",
+        chk_slow: "Resa della miniera {p}%: può essere energia negativa, una percentuale abbassata o la conversione in litio. Per saperlo con certezza apri le Impostazioni risorse di questo pianeta con l'Exporter attivo.",
+        chk_stopped: "Produzione ferma: miniera allo 0% o energia assente.",
+        chk_title_lithium: "Produzione corretta: parte del metallo diventa litio",
+        chk_together: "Due cause insieme:",
+        chk_unknown: "Causa non determinabile dai dati disponibili.",
+        chk_vacation: "Produzione ferma su tutti i pianeti: di solito è la modalità vacanza.",
+        chk_yes: "sì",
+        lbl_ally_class: "Classe Alleanza",
+        lbl_auto: "auto",
+        lbl_crawlers: "Crawler Assegnati",
+        lbl_geo: "Geologo (+10%)",
+        lbl_item: "Item",
+        lbl_item_additional: "Ampl. Risorse",
+        lbl_lf_bonus: "Bonus LifeForms",
+        lbl_lifeform: "Forma di Vita",
+        lbl_plasma: "Livello Plasma",
+        lbl_player_class: "Classe Giocatore",
+        lbl_staff: "Staff di Comando (+2%)",
+        opt_collector: "Collezionista (+25%)",
+        opt_general: "Generale / Esploratore",
+        opt_humans: "Umani",
+        opt_kaelesh: "Kaelesh",
+        opt_mecha: "Mecha",
+        opt_none: "Nessuna",
+        opt_rocktal: "Rock'Tal",
+        opt_trader: "Classe Commercio (+5%)"
+    },
+    en: {
+        chk_all_planets: "All planets",
+        chk_amp_unknown: "Active resource amplifier the Exporter does not recognise: the numbers say {p}%.",
+        chk_compare: "{k}: {a} in OValue, {b} in OGame",
+        chk_crawler_cap: "Crawlers over the limit: OGame lets more of them work than OValue counts.",
+        chk_diff: "Difference",
+        chk_energy: "Not enough energy: mines run at {p}%. More energy is needed.",
+        chk_everywhere: "on every planet",
+        chk_lf_inactive: "Usually some selected LF research is not active yet, for example because of low population.",
+        chk_lf_other: "another one",
+        chk_lithium: "Lithium conversion: the Anomaly Scanner uses this metal after production. The Metal Package follows net production: before opening packages, stop converting metal in OGame.",
+        chk_lithium_maybe: "Maybe metal being converted into lithium: open one planet's Resource Settings in OGame with the Exporter active to know for sure.",
+        chk_lv_num: "worked out",
+        chk_lv_read: "read from the game",
+        chk_lv_unk: "to be checked",
+        chk_mine: "Metal mine set to {p}% in the Resource Settings.",
+        chk_no: "no",
+        chk_ok: "Matches OGame",
+        chk_old: "Data is over a day old: if OGame shows another value, refresh with the Exporter.",
+        chk_one_of: "The number fits more than one cause:",
+        chk_other: "The mine yields {p}%, but energy was sufficient: check the mine percentage and active items.",
+        chk_per_day: "metal per day",
+        chk_read_at: "Read on {d}",
+        chk_slow: "The mine yields {p}%: it may be negative energy, a lowered percentage or lithium conversion. Open this planet's Resource Settings with the Exporter active to know for sure.",
+        chk_stopped: "Production stopped: mine at 0% or no energy.",
+        chk_title_lithium: "Production is correct: part of the metal becomes lithium",
+        chk_together: "Two causes together:",
+        chk_unknown: "Cause cannot be determined from the available data.",
+        chk_vacation: "Production stopped on every planet: usually vacation mode.",
+        chk_yes: "yes",
+        lbl_ally_class: "Alliance Class",
+        lbl_auto: "auto",
+        lbl_crawlers: "Crawlers Assigned",
+        lbl_geo: "Geologist (+10%)",
+        lbl_item: "Item",
+        lbl_item_additional: "Resource Amp.",
+        lbl_lf_bonus: "LifeForms Bonus",
+        lbl_lifeform: "Lifeform",
+        lbl_plasma: "Plasma Level",
+        lbl_player_class: "Player Class",
+        lbl_staff: "Command Staff (+2%)",
+        opt_collector: "Collector (+25%)",
+        opt_general: "General / Explorer",
+        opt_humans: "Humans",
+        opt_kaelesh: "Kaelesh",
+        opt_mecha: "Mecha",
+        opt_none: "None",
+        opt_rocktal: "Rock'tal",
+        opt_trader: "Trader Class (+5%)"
+    },
+    de: {
+        chk_all_planets: "Alle Planeten",
+        chk_amp_unknown: "Aktiver Ressourcenverstärker, den der Exporter nicht erkennt: rechnerisch {p}%.",
+        chk_compare: "{k}: {a} in OValue, {b} in OGame",
+        chk_crawler_cap: "Crawler über dem Limit: OGame lässt mehr arbeiten, als OValue zählt.",
+        chk_diff: "Differenz",
+        chk_energy: "Zu wenig Energie: Die Minen laufen mit {p}%. Mehr Energie nötig.",
+        chk_everywhere: "auf jedem Planeten",
+        chk_lf_inactive: "Meist sind einige gewählte LF-Forschungen noch nicht aktiv, z. B. wegen geringer Bevölkerung.",
+        chk_lf_other: "eine andere",
+        chk_lithium: "Umwandlung in Lithium: Der Anomalie-Scanner verbraucht dieses Metall nach der Produktion. Das Metallpaket richtet sich nach der Nettoproduktion: Beende in OGame die Umwandlung von Metall, bevor du Pakete öffnest.",
+        chk_lithium_maybe: "Vielleicht Umwandlung von Metall in Lithium: Öffne in OGame die Rohstoffeinstellungen eines Planeten mit aktivem Exporter, um es sicher zu wissen.",
+        chk_lv_num: "rechnerisch",
+        chk_lv_read: "aus dem Spiel gelesen",
+        chk_lv_unk: "zu prüfen",
+        chk_mine: "Metallmine in den Rohstoffeinstellungen auf {p}% gestellt.",
+        chk_no: "nein",
+        chk_ok: "Stimmt mit OGame überein",
+        chk_old: "Daten älter als ein Tag: Zeigt OGame einen anderen Wert, aktualisiere mit dem Exporter.",
+        chk_one_of: "Die Zahl passt zu mehreren Ursachen:",
+        chk_other: "Die Mine liefert {p}%, aber die Energie reichte aus: Prüfe den Prozentwert der Mine und aktive Items.",
+        chk_per_day: "Metall pro Tag",
+        chk_read_at: "Gelesen am {d}",
+        chk_slow: "Die Mine liefert {p}%: möglich sind negative Energie, ein gesenkter Prozentwert oder die Umwandlung in Lithium. Öffne die Rohstoffeinstellungen dieses Planeten mit aktivem Exporter, um es sicher zu wissen.",
+        chk_stopped: "Produktion steht: Mine auf 0% oder keine Energie.",
+        chk_title_lithium: "Produktion korrekt: Ein Teil des Metalls wird zu Lithium",
+        chk_together: "Zwei Ursachen zusammen:",
+        chk_unknown: "Ursache mit den vorhandenen Daten nicht bestimmbar.",
+        chk_vacation: "Produktion auf allen Planeten gestoppt: meist der Urlaubsmodus.",
+        chk_yes: "ja",
+        lbl_ally_class: "Allianzklasse",
+        lbl_auto: "auto",
+        lbl_crawlers: "Zugewiesene Crawler",
+        lbl_geo: "Geologe (+10%)",
+        lbl_item: "Item",
+        lbl_item_additional: "Ress.-Verstärker",
+        lbl_lf_bonus: "Lebensform-Bonus",
+        lbl_lifeform: "Lebensform",
+        lbl_plasma: "Plasma-Level",
+        lbl_player_class: "Spielerklasse",
+        lbl_staff: "Kommandostab (+2%)",
+        opt_collector: "Sammler (+25%)",
+        opt_general: "Allgemein / Entdecker",
+        opt_humans: "Menschen",
+        opt_kaelesh: "Kaelesh",
+        opt_mecha: "Mecha",
+        opt_none: "Keiner",
+        opt_rocktal: "Rock'tal",
+        opt_trader: "Handelsklasse (+5%)"
+    },
+    fr: {
+        chk_all_planets: "Toutes les planètes",
+        chk_amp_unknown: "Amplificateur de ressources actif non reconnu par l'Exporter : d'après les calculs, {p}%.",
+        chk_compare: "{k} : {a} dans OValue, {b} dans OGame",
+        chk_crawler_cap: "Crawlers au-delà de la limite : OGame en fait travailler plus qu'OValue n'en compte.",
+        chk_diff: "Différence",
+        chk_energy: "Énergie insuffisante : les mines tournent à {p}%. Il faut plus d'énergie.",
+        chk_everywhere: "sur chaque planète",
+        chk_lf_inactive: "Souvent, certaines recherches FDV choisies ne sont pas encore actives, par exemple faute de population.",
+        chk_lf_other: "une autre",
+        chk_lithium: "Conversion en lithium : le Scanner d'anomalies consomme ce métal après la production. Le Paquet de métal suit la production nette : avant d'ouvrir des paquets, arrêtez la conversion du métal dans OGame.",
+        chk_lithium_maybe: "Peut-être du métal converti en lithium : ouvrez les Paramètres de ressources d'une planète avec l'Exporter actif pour en être sûr.",
+        chk_lv_num: "déduite du calcul",
+        chk_lv_read: "lue dans le jeu",
+        chk_lv_unk: "à vérifier",
+        chk_mine: "Mine de métal réglée à {p}% dans les Paramètres de ressources.",
+        chk_no: "non",
+        chk_ok: "Identique à OGame",
+        chk_old: "Données de plus d'un jour : si OGame affiche une autre valeur, actualisez avec l'Exporter.",
+        chk_one_of: "Le chiffre correspond à plusieurs causes :",
+        chk_other: "La mine produit à {p}%, mais l'énergie suffisait : vérifiez le pourcentage de la mine et les items actifs.",
+        chk_per_day: "métal par jour",
+        chk_read_at: "Lecture du {d}",
+        chk_slow: "La mine produit à {p}% : cela peut être une énergie négative, un pourcentage réduit ou la conversion en lithium. Ouvrez les Paramètres de ressources de cette planète avec l'Exporter actif pour en être sûr.",
+        chk_stopped: "Production arrêtée : mine à 0% ou aucune énergie.",
+        chk_title_lithium: "Production correcte : une partie du métal devient du lithium",
+        chk_together: "Deux causes à la fois :",
+        chk_unknown: "Cause impossible à déterminer avec les données disponibles.",
+        chk_vacation: "Production arrêtée sur toutes les planètes : généralement le mode vacances.",
+        chk_yes: "oui",
+        lbl_ally_class: "Classe d'alliance",
+        lbl_auto: "auto",
+        lbl_crawlers: "Crawlers assignés",
+        lbl_geo: "Géologue (+10%)",
+        lbl_item: "Item",
+        lbl_item_additional: "Ampl. Ressources",
+        lbl_lf_bonus: "Bonus Formes de vie",
+        lbl_lifeform: "Forme de vie",
+        lbl_plasma: "Niveau Plasma",
+        lbl_player_class: "Classe du joueur",
+        lbl_staff: "Personnel de commandement (+2%)",
+        opt_collector: "Collecteur (+25%)",
+        opt_general: "Général / Explorateur",
+        opt_humans: "Humains",
+        opt_kaelesh: "Kaelesh",
+        opt_mecha: "Mecha",
+        opt_none: "Aucun",
+        opt_rocktal: "Rock'tal",
+        opt_trader: "Commerce (+5%)"
+    }
+    };
+
+    return { formatInt, calcPlanetMetalProduction, calcLFResearchBonus, calcDailyProduction, applyExportToProduction, explainGame, gameTotals, causeTexts, isOnlyLithium, signed, ALERT_TOL, TEXTS };
+    })();
+    // ── FINE CODICE CONDIVISO ──
+
+    // Il profilo che OValue costruirebbe importando questi dati: { settings, planets, daily,
+    // gameCheck }. Così pannello e sito mostrano per forza gli stessi numeri.
+    const buildProductionModel = () => OV.applyExportToProduction({
+        settings: {
+            ecoSpeed: 1, playerClass: 'other', rocktalEnhancement: 0, allyClass: 'none',
+            plasma: 0, geologist: false, staff: false, lfBonus: 0
+        },
+        planets: []
+    }, d);
+
+    // Produzione in 24 ore con una classe simulata: 'collector' | 'other' | null (quella reale)
+    const computeProduction = (model, playerClass) => ({
+        daily: playerClass ? OV.calcDailyProduction({ ...model.settings, playerClass }, model.planets) : model.daily
+    });
+
+    // ── STATO ──
     let d = GM_getValue(STORAGE_KEY, {});
     const DEFAULTS = {
         overview_collected: false, lf_collected: false, empire_collected: false, empire_api: false,
@@ -589,8 +1329,7 @@
         if (d[k] === undefined)
             d[k] = typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
     }
-    // Item globali: non più raccolti (servivano al vecchio tracker scadenze di OValue).
-    // Si rimuovono anche dai dati salvati dalle versioni precedenti.
+    // Campi delle versioni precedenti, non più usati
     delete d.globalItems;
     delete d._itemsFromEmpireDom;
 
@@ -601,10 +1340,10 @@
     }
 
     // Classe attualmente selezionata nel simulatore di produzione (null = classe reale).
-    // Valori: 'collector' | 'general' | 'explorer' | null.
+    // Valori: 'collector' | 'other' | null.
     let simClass = null;
 
-    // ── HELPERS DOM ──────────────────────────────────────────────────────────
+    // ── HELPERS DOM ──
     const meta          = (name) => document.querySelector(`meta[name="${name}"]`)?.content ?? null;
     const getPlanetId   = () => { const v = meta('ogame-planet-id'); return v ? parseInt(v) : null; };
     const getPlanetType = () => meta('ogame-planet-type');
@@ -655,7 +1394,7 @@
     // _savedAt: quando i dati sono stati raccolti nel gioco (diagnostica sync in OValue)
     function save() { d._savedAt = Date.now(); GM_setValue(STORAGE_KEY, d); }
 
-    // ── CLASSE ALLEANZA ──────────────────────────────────────────────────────
+    // ── CLASSE ALLEANZA ──
     // Rileva la classe alleanza dal DOM già presente nella pagina che l'utente ha aperto
     // (tipicamente la pagina Alleanza). Leggere il DOM di una pagina caricata dall'utente
     // NON è una chiamata di background e non genera attività in galassia (AGENTS.md §4):
@@ -690,7 +1429,7 @@
         updatePanel();
     }
 
-    // ── SOVRACCARICO CRAWLER ─────────────────────────────────────────────────
+    // ── SOVRACCARICO CRAWLER ──
     // Il fattore di produzione crawler (0..150%, il sovraccarico >100% solo per Collezionisti)
     // NON è nell'API accountInfo: esiste solo sulla pagina Impostazioni risorse, come
     // <select name="productionFactor[217]"> con l'opzione selezionata = fattore corrente.
@@ -707,7 +1446,7 @@
         return Number.isFinite(n) ? n : null;
     }
 
-    // ── ENERGIA E PERCENTUALE MINIERA ────────────────────────────────────────
+    // ── ENERGIA E PERCENTUALE MINIERA ──
     // Spiegano perché OGame produce meno del calcolo. accountInfo non le espone: si leggono
     // dal DOM delle pagine che il giocatore apre (nessun fetch, nessun cp=).
     const numbersIn = (html) => (String(html || '').replace(/<[^>]*>/g, ' ')
@@ -798,7 +1537,7 @@
         updatePanel();
     }
 
-    // ── RACCOLTA DATI ────────────────────────────────────────────────────────
+    // ── RACCOLTA DATI ──
 
     async function collectUniverseInfo() {
         d.playerName   = d.playerName   || getPlayerName();
@@ -941,7 +1680,7 @@
         updatePanel();
     }
 
-    // ── COSTANTI EMPIRE API ──────────────────────────────────────────────────
+    // ── COSTANTI EMPIRE API ──
     // Chiavi LF edifici/ricerche: 1{specie}{tipo}{sub:02d}  tipo1=edificio tipo2=ricerca
     const LF_NUM_MAP   = { '1': 'Humans', '2': 'Rocktal', '3': 'Mechas', '4': 'Kaelesh' };
     const empireApiKey = k => /^1[1-4][12]\d{2}$/.test(k);
@@ -966,7 +1705,7 @@
         return { lfResearch, lfBuildings };
     }
 
-    // ── ITEM: rilevamento amplificatori (condiviso DOM + buffs accountInfo) ───
+    // ── ITEM: rilevamento amplificatori (condiviso DOM + buffs accountInfo) ──
     // I tooltip DOM sono nella forma "Nome item|<html descrizione>": per riconoscere
     // l'item si usa solo la parte prima della pipe, altrimenti il testo della
     // descrizione (che cita spedizioni, percentuali, ecc.) falsa il match.
@@ -1106,8 +1845,7 @@
 
     // Estrae dall'array `buffs` di un pianeta accountInfo (v13) gli unici item che
     // incidono sulla produzione: amplificatore metallo (item) e amplificatore risorse
-    // (itemCustom), per-pianeta come nel DOM. Gli altri item (slot flotta, spedizioni,
-    // energia…) servivano solo al vecchio tracker scadenze e non vengono più letti.
+    // (itemCustom), per-pianeta come nel DOM.
     // `names` = nomi grezzi di tutti i buff del pianeta: finiscono nell'export
     // (d.buffNames) come diagnostica, così una segnalazione mostra lingua e nome
     // reale di un item che non viene riconosciuto.
@@ -1165,7 +1903,7 @@
         return JSON.parse(json.mergedArray).planets || [];
     }
 
-    // ── ACCOUNTINFO — OGame v13 External Data Export (fonte primaria) ─────────
+    // ── ACCOUNTINFO — OGame v13 External Data Export (fonte primaria) ──
     // Endpoint ufficiale, unica risposta con TUTTI i pianeti: miniere, navi, difese,
     // edifici/ricerche LF, produzione oraria reale, ufficiali, classi, livelli LF.
     // ID ufficiali (verificati su alaingilbert/ogame): specie 701..704 → LF 1..4;
@@ -1323,15 +2061,15 @@
     function inferOverloadFromProduction() {
         if (d.playerClass !== 'collector' || !d.realMetal || !Array.isArray(d.planets)) return;
         const model = buildProductionModel();
-        const lfPct = lfResearchPercent(model.planets);
+        const lfPct = OV.calcLFResearchBonus(model.planets, model.settings);
         d.overloadCheck = {};
         d.crawlerFactorByPlanet = d.crawlerFactorByPlanet || {};
         d.planets.forEach((p, i) => {
             const real = d.realMetal[p.id];
             const mp = model.planets[i];
             if (!real || !mp || !(parseInt(mp.crawlers) > 0)) return;
-            const h100 = planetHourlyMetal({ ...mp, overload: false }, model.settings, lfPct);
-            const h150 = planetHourlyMetal({ ...mp, overload: true }, model.settings, lfPct);
+            const h100 = OV.calcPlanetMetalProduction({ ...mp, overload: false }, model.settings, lfPct).total;
+            const h150 = OV.calcPlanetMetalProduction({ ...mp, overload: true }, model.settings, lfPct).total;
             const check = { real: Math.round(real), calc100: Math.round(h100), calc150: Math.round(h150) };
             const e100 = Math.abs(h100 - real) / real, e150 = Math.abs(h150 - real) / real;
             if (Math.abs(h150 - h100) / real < OVERLOAD_TOLERANCE) {
@@ -1548,9 +2286,7 @@
         };
 
         // Chiamata saltata per il throttle ma dati già presi da accountInfo (≤3 min fa):
-        // si tengono quelli. Prima la pagina Impero li ricostruiva dal DOM e "↻ Aggiorna
-        // Dati" li riscriveva da accountInfo: due fonti per lo stesso dato, e il valore
-        // mostrato cambiava a seconda dell'ultima pagina aperta.
+        // si tengono quelli, così Impero e "Aggiorna dati" non si contraddicono.
         // Il DOM (pagina aperta dall'utente, nessuna rete) resta la fonte per ciò che
         // accountInfo non dice — % di un amplificatore di risorse sconosciuto — e serve da
         // controllo: le differenze col DOM finiscono in d.empireDomCheck (diagnostica).
@@ -1740,7 +2476,7 @@
         updatePanel();
     }
 
-    // ── ROUTING ──────────────────────────────────────────────────────────────
+    // ── ROUTING ──
     const params    = new URLSearchParams(location.search);
     const page      = params.get('page')      || '';
     const component = params.get('component') || '';
@@ -1771,573 +2507,515 @@
         setTimeout(captureLifeform, 500);
     }
 
-    // ── UI ───────────────────────────────────────────────────────────────────
+    // ── UI ──
+    // Il pannello risponde a tre domande, in quest'ordine: la produzione è a posto? cosa va
+    // sistemato e dove? cosa manca da leggere? Il resto sta nei riquadri richiudibili.
+    // CONFORMITÀ (AGENTS.md): mostra dati già raccolti; ogni link si apre solo con un clic
+    // del giocatore; nessuna risorsa remota (logo e icona sono incorporati).
     const empireUrl = () => '?page=standalone&component=empire';
+    const gameUrl = (component, planetId) => `?page=ingame&component=${component}${planetId ? `&cp=${planetId}` : ''}`;
 
-    const lfColor = (name) =>
-        ({ Humans: '#6aafdf', Rocktal: '#df8a6a', Mechas: '#a08ad0', Kaelesh: '#8adf6a' }[name] || '#a0bcd4');
+    // public/ovalue.png a 192 px e public/favicon.png a 52 px, in WebP
+    const LOGO = 'data:image/webp;base64,UklGRsAIAABXRUJQVlA4WAoAAAAQAAAAsQAAMwAAQUxQSNIEAAARb6AgbQMWzsJfRAQ0lZlzm7B97f/iSNHnF4W73/iksergHhxWM+uCu4xkWZecg48GdxjByZ7BXXLTjUOttWCpu7akfu9fU7+qZHNydm8j+j8B+p9504YxZe+PDxtPmz6BQ8dRcH8MlMfRPSSL48h+BET5caRaDGFuLDUcdMxYmgP2ahzXHRHNsTQNN/QuGkdBn6jw6vf+e5O3P/8LM2JPwN9UqwzLrlrlsbd+A5RGy/agLOWGY2975/O/X7tGCt50ABOjdTPsNRpy7WOSB9fpw/cf/hSojMiNxrMMGzXk4Ev8ncKm1arFUBoN29uYaDheMMN6nfQ9RlKPMDca99BKzMFJGnLDZaAi2T5NjaRdgZJUd4T5Yc2T9QWjuqOSFlSrOclWq6t9tlrNpd0E/E2ahguDnKoZV6fVXSY26gnCfNp0t1uRXul2/+a7u9utpC0BUSnoExWfKAbfdtO/mzZF9i1aYrPNpfSgKC1BmPMcgImUSx3A5lehaVeKNUf6RWkrAzTrjlKj4qs5XjAKYqA82Cz8xRH1oXwTw6m7ATa8SsvMbvEdgAulBsD3BqrFhPk5gL1maUgHyN6a7LMxiDvGMwsVaSqxd6BX4UJd6oBKw3k627dv3/7Qww8fnzKTLSq9yl7zBBQTtkdUkJYJV4jyAwR9ouKk5qGT+w+epgZdyrY56LNRCzCRqDtekIKY1hQcMsAT0LLX6iY4WTO+1kC9TGFhmpbRK7Al8QRcKN0EJzfgwmx2BTbe1JRdDvNDs3GmEy+No5J0KXSMpFk4VJqBchDzgsl0E7xg5pvSPRcqbe+Z1Wr1rGo1JXBZ9qyaZ3OQl+1DUbI9ory0QpjTMlEh0zycdKlrSjafIep6H0+pZekU7iUsvFaSZmFCqjv2SjVHS5qCSpZLHWF+mqa8KakvDOOEep8T63FJegKa0hPwPeluOFm6CbZkmYVfB/3RucF+yR4zR0mqOzpGs1CWZqAsBTEdk1aLiQo1N1jXmxbEKXtyTxEWb3YUJa1AyfaIclIPrrnqD7/vQzHtVdisLAu+vWd5j05Z1fe9UPiN48RajygvaQYm6o6WVHekT6TYHpQVOFq+JSjUHE1lb5RXPJ119T5/NR9CaCTdDc0n4GTpCTI2U+6BvUZBTMckbI8oX3O0BpgvLSTC9cFXvJC/F3hBkoKYcB7K0myWMOe77+H2Bkk92JC41NExgzX26BUgPD74mHDdpTGwJaFlcIQ52R7R594YyomTV3mNFmHvGin4EppKrPKbxNyEGtA5zn5EdHzwFcCEZwqgJV0KrVXVarW6egpOTrz/rvd6vQK8v2P7p8DJifBd/68k1bsFBfHBdcFHcIH9iGTR00icLL0CJ8vbgFYitalaTGpUTKQ3JU13jHRbPvgYrjdPk3zBeGwfKEmLUPLZPlE+m15L26yBbD+hy76Gv5j7nOe78i9CmJPtE+Z8WoJDBgg+9h3MD9YgWmsnH4jhL+aWmGRUTLm53b5OqrXb1yn1nnb7hEY7/ZeSgme/dXR3rZUUtDP+UpqC99vfQHS9uTHGu1kjfsaPf3K00RCX8Ea/MLfEeMPiqA192fP+cbo3xn+BxuQsEO1aK93rfNebcVF/592d5xhJuvUb4IvrjMamXaXUyd9t/+Mx+j8eVlA4IMgDAAAQFQCdASqyADQAPrFOoE0nJD+iKBFcA/AWCWIDGAEHgQu816L+bc4KT19aMhtx/MZ5u/pf3rfeYf8k6cafFBybjHwHoANKQQuqC29kfXBYyZ714JzlLkqW4RCFYenmb8GNsf5zF1DsCQiIKvr7gQHWtIEe+YMBErZcFZtIaVhu2lqN2y5D3J8UMRfh+Th8tp+/s9ZVnOn/blD8Mjv3YmzqSVGpWjclNMZOw3dLXlrlFDAA/vv9k3+Q4P//Xyr4negaSJysl8FPJfsC//zc0d+KyaTOObSUuHfSTOkdX0uc9S6vu29cdn8NwTXJHAsF2EGaiZax6HA9uRfKEJQE/KLqef/kBsUANc+/D8/lWU8eCFZ90H9YwmjeK5Q+bdIyUNl/ysP/XyPHFzx3cL9EuQjNnGaa966bjmW0xqWPbEHU9yTbpiFSFTaZRejGyIQohI3UYpB3Ih7D1BHNnRNh3A8/0Pgl91/5OBIvfPmmLbTk0weAZIQPO3XSdB7qf19wRJ5/HtER1UtDjiBqCP839J+5rBso/Fo3yMbaoruGVfGKm5QpxfjT9r0W9MTd+OL7L7tbCEmORY/6nlWhvUCzaXCfws2kaYzqdnjaV2J6ykL0HBWf5577SfC+ZH/yw+pSHhm1DRjZt3h/Tq2SGAU0SnIDeBZdM0d9kkbIZnT1VmTX+2bSa/gSZ7nnR3it4XN40FVSBfPwbgzLtMWPQEKq7q9qET7Bh0nnJIijFQFTMoq3+i9YRjhR1DTxLnv//SWIoeOym4JcvgMQnaaLcUWnJjoPkAF2tzDPGIj1UZu+Um2OjKe4utH4TivFBcOdR8qNzLqheSLWwRfpTW8UbhgjArnTzOfX/m2b2iwsdIdtbl6v7EGAa7hcbhIBSg76FHFe7TVP4Oie44wI99T4T0PIujscvaX/X/DnWtzb2i75OgNPeq/95N2iTYUDID/su/GP1dXZOwbJEulZ5yxiwudxTvrgonqJMqXj8P8Z+fWy0IbTfuc8jpn57TDbOQJB2kTa0MeoI2H/SxindzAZmKWWjR8eae5/0TbVLTmxqH78Cp3lGi6jQEuuojE7YrnSfRPpyUOmto6ZY6/3/bWiDvB113yT4fx3fWG7xbqQpyUMVsKyc2mm4aod5cKPCHYW5SoGn8hWV9aKN3PUip3h4TVwod9Ekfdg/QsOnVpTrzAGgkcTL6n/lKGKyX+iYnMe+fh6i9PvQhyt/1n//Wv9ESHrssv/cGzHClCWGx1oEYuQYo4Yp73SIsIKr8P2AsZDPUGtOS1B9ExlUq+AAA==';
+    const ICON = 'data:image/webp;base64,UklGRlwEAABXRUJQVlA4WAoAAAAQAAAAMwAAMwAAQUxQSMICAAABkETb2rE3T5z8+V3btm3btm3btm0ztm2jNmPrx3sHP763nbWjiJgA+v9S2WLKzhP7h9v8CXGVOg3rVBIZKtfnoO+3MgbkLeOm7Lf7ecS7b+9CH23oLCYyabzOJ60M+u0s+ZSf55MNg5pfz4aLLHaEXF45b6UX07lhxsOku3MxjM+6Ul9a2ZyI2n0FUDSOOFrN/wThYT1It/F7AI4KDlZr88AztZ/OrDLga08SbjI7B3yT2hFV8gFK1ptx6PQWvJ+KzbarwG5ISbjkEXizO+IxaYBrbeI4MpeX1q5ml1dAcAviKHoAzuoHVdtHA5FtiWfzr5yKTys7RwPh7YnrjFI+WZvFQ1OBgFbE9wS4pkwSzf0B5tCA+Fo/56FybKPYk4Piy1WatOIjc+OQtqN848elyNombhOwnpO7IG3QENGYaODVJJvBcdjCR2Qn5NeBalUPZ0Hj0sZmxU9oVnExNTtvXJFDL+uBgVqk7ylf42IhUDKah2hJ80UqIzSxc+UNTqRBGzzcslcAA/ClGQfR3ogmLb8ZYK+31FIuTGTIOFZTufkbdN3kwmz2fBxDto/AGIPm1b7G4qHOxVD5DbPq9LIMupr1JNhqQ94+M6IJBUBJ9Kb64v4PsoB3myqV3/QJ+t80F2Q6P/dVAyJSPE+zm1ZVMvBBBpB+qYXNYE8V9Ku3mQnq/Q2PrYmIareR1Z7llAXkPu1r0/JyFgx7VSWhVXwAn8pEJK474lJKGZBjN9y21u4PMPJ9DxK8XM1YicP2LUccXhUBSHs0VFxjTbwWRn4dayJI7g3GGLQaACh7c7qnpNa6GDWMfTXKlATXfaXDGKBNd13eyEK8NUUFY4uetTMh4bbXVAC0xR9dtndTEJHtqrhSIwqD5iqIa8VZJ88fXTWsiZT0m9SYdjP8c25h9ufQ82Mq099rXrlFzwHdWlQ0pX/nVlA4IHQBAADwCQCdASo0ADQAPp0+l0k/o6IhM/gOq/ATiWYA0Ihaw6lCx4dHehfbY89jZNJEVKNhVTqTy3gP7+HQnQHaPIH9l8ixgPd/u/QB/0tmHt6XTTQ5BUGTXkQAAP76j///D9//hyP//CDjj/2ZAazXtqMh7v156qnFNkoZKY7/J3I0EmWbT+SSySZ7MU/lWxda5og8Jz3t6iARSMNRtxmQybLq11dLjAom3lJAKyBI6hySsoKBUVqCqD+O6HX0aaqoCxMezJ08Ed2POhCgJFxmHxi2QiP/mboyfokXWYUUv/bZyl1VpW+HVZjJJ/bo1IliTIwzkUNFuqqmqUR7ga1O00H5F+blzhSqEj6U8oCTAGJHpLQ1CaXnhS+mr84IHxmDBmKvcMBGTf/P5Z0PCJbNHvmGZqSqLCIa4E17TRY11ZmbqeSN9Su8g31KQCJIG0i/qDPiC3SvPheJcgEs7hG7lXik3OOCox0le8wv/IlR2ZKgAAAAAAA=';
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const T = (key) => OV.TEXTS[PANEL_LANG][key] ?? key;
+    const texts = OV.causeTexts(T);
 
     // Nomi di pianeti e giocatori li scrivono gli utenti di OGame: mai come HTML
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const row      = (l, r) => `<div class="ov_row"><span class="ov_lbl">${l}</span><span>${r}</span></div>`;
-    const subTitle = (t)    => `<div class="ov_sub">${t}</div>`;
+    const row = (l, r) => `<div class="ov_row"><span class="ov_lbl">${l}</span><span class="ov_val">${r}</span></div>`;
+    const tag = (kind, text) => `<span class="ov_tag ov_t_${kind}">${text}</span>`;
+    const link = (href, text) => `<a class="ov_go" href="${href}"${href === empireUrl() ? ' target="_blank" rel="noopener noreferrer"' : ''}>${text}</a>`;
+    const planetLabel = (p) => `P${String(p.pos).padStart(2, '0')} · ${esc(p.name || p.coords || '—')}`;
 
-    function getMissingPlanets() {
-        if (!d.empire_collected) return [];
-        const collected = new Set(d.planets.map(p => p.pos));
-        return getSidebarPlanets().filter(p => !collected.has(p.pos));
+    // ── Cosa va e cosa manca ──
+    // Se il confronto con OGame è possibile, ciò che non torna è già fra le cause: chiedere
+    // altre letture sarebbe un giro inutile dei pianeti. Le singole letture si chiedono solo
+    // ai server che non comunicano la produzione reale.
+    function findMissing(check, game) {
+        const out = [];
+        const add = (key, planets = [], page = null) => out.push({ title: L[key][0], why: L[key][1], planets, page });
+        const sidebar = getSidebarPlanets();
+        const known = new Set(d.planets.flatMap(p => [String(p.id), p.coords]));
+        const unread = sidebar.filter(p => !known.has(String(p.id)) && !known.has(p.coords));
+        if (unread.length) add('mPlanets', unread, d.empire_api ? null : [empireUrl(), L.goEmpire]);
+
+        if (game) {
+            if (!game.comparable) add('mStale');
+            else if (check.at && Date.now() - check.at > DAY_MS) add('mOld');
+            const noReal = check.planets.filter(c => c.real == null).map(c => c.data);
+            if (noReal.length) add('mReal', noReal);
+            return out;
+        }
+        if (!d.playerClass || d.playerClass === 'none') add('mClass', [], [gameUrl('overview'), L.goOverview]);
+        if (!d.alliance_collected) add('mAlliance', [], [gameUrl('alliance'), L.goAlliance]);
+        if (!d.lf_collected && !Object.keys(d.planetResearches || {}).length) add('mLf', [], [gameUrl('lfbonuses'), L.goBonuses]);
+        const species = sidebar.filter(p => p.id && !d.planetLifeforms[p.id]);
+        if (species.length) add('mSpecies', species.map(p => ({ ...p, href: gameUrl('overview', p.id) })));
+        const overload = d.planets.filter(p => p.id != null && overloadOf(p.id).state === 'unknown' && p.crawlers > 0);
+        if (d.playerClass === 'collector' && overload.length)
+            add('mOverload', overload.map(p => ({ ...p, href: gameUrl('resourcesettings', p.id) })));
+        const amps = d.planets.filter(p => p.ampUnknown);
+        if (amps.length) add('mAmp', amps, [empireUrl(), L.goEmpire]);
+        return out;
     }
-    function getMissingLifeforms() {
-        return getSidebarPlanets().filter(p => p.id && !d.planetLifeforms[p.id]);
+
+    function overloadOf(id) {
+        const factor = (d.crawlerFactorByPlanet || {})[id];
+        const check = (d.overloadCheck || {})[id];
+        if (factor !== undefined) return { state: 'read', factor, auto: check?.result === 'api' };
+        return { state: check?.result === 'capped' ? 'capped' : 'unknown' };
+    }
+
+    // Tutto ciò che il pannello mostra, calcolato una volta per ogni aggiornamento dei dati
+    function diagnose() {
+        if (!d.empire_collected || !Array.isArray(d.planets) || !d.planets.length) return { state: 'empty', causes: [], missing: [] };
+        const model = buildProductionModel();
+        const check = model.gameCheck || null;
+        const game = OV.explainGame(check);
+        const causes = texts.listCauses(game);
+        const missing = findMissing(check, game);
+        const todo = causes.length + missing.length;
+        const state = OV.isOnlyLithium(causes) && !missing.length ? 'lithium' : todo ? 'todo' : game ? 'ok' : 'nocompare';
+        return { state, model, check, game, causes, missing, todo, real: OV.gameTotals(check).real };
+    }
+
+    // ── Disegno ──
+    let view = null;            // risultato di diagnose()
+    const drawn = new Map();    // ultimo HTML per riquadro: se non cambia, fuoco e scorrimento restano
+    function draw(id, html) {
+        const el = document.getElementById(id);
+        if (!el || drawn.get(id) === html) return;
+        drawn.set(id, html);
+        el.innerHTML = html;
+        el.hidden = !html;
     }
 
     function updatePanel() {
-        const setbadge = (id, ok) => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.className = ok ? 'ov_badge ov_ok' : 'ov_badge ov_ko';
-            el.textContent = ok ? L.badgeOk : L.badgeMissing;
-        };
-        setbadge('ov_bdg_ov',  d.overview_collected);
-        setbadge('ov_bdg_lf',  d.lf_collected);
-        setbadge('ov_bdg_lfr', d.planetResearches && Object.keys(d.planetResearches).length > 0);
-        setbadge('ov_bdg_emp', d.empire_collected);
-
-        const spd = document.getElementById('ov_speed');
-        if (spd) spd.textContent =
-            `${SERVER_KEY.split('.')[0].toUpperCase()} · ${d.universeName || '?'} · eco ${d.universeSpeed}x`;
-
-        document.querySelectorAll('.ov_empire_link').forEach(a => {
-            a.setAttribute('href', empireUrl());
-            a.setAttribute('target', '_blank');
-            a.setAttribute('rel', 'noopener noreferrer');
-        });
-
-        // ── Overview body ─────────────────────────────────────────────────────
-        const ovBody = document.getElementById('ov_body_ov');
-        if (ovBody) {
-            if (!d.overview_collected) {
-                ovBody.innerHTML = `<div class="ov_hint">${L.hintOverview}</div>`;
-            } else {
-                // Nick e classe giocatore vivono nell'hero in cima al pannello;
-                // qui la Panoramica mostra la classe alleanza.
-                const ally = d.allianceClass && d.allianceClass !== 'none'
-                    ? `<span style="color:#ffb800;font-weight:bold">${esc(ALLY_NAMES[d.allianceClass] || d.allianceClass)}</span>`
-                    : '<span class="ov_dim">—</span>';
-                ovBody.innerHTML = row(L.allyClass, ally);
-            }
+        if (!document.getElementById('ov_panel')) return;
+        view = diagnose();
+        const speed = document.getElementById('ov_speed');
+        speed.textContent = `${SERVER_KEY.split('.')[0].toUpperCase()} · ${d.universeName || '?'} · x${d.universeSpeed}`;
+        draw('ov_hero', heroHtml());
+        draw('ov_issues', view.causes.length ? `<h3>${L.fix}</h3><ul>${view.causes.map(causeHtml).join('')}</ul>` : '');
+        draw('ov_missing', view.missing.length ? `<h3>${L.missing}</h3><ul>${view.missing.map(missingHtml).join('')}</ul>` : '');
+        const empty = view.state === 'empty';
+        document.getElementById('ov_sim_box').hidden = empty;
+        document.getElementById('ov_detail').hidden = empty;
+        if (!empty) {
+            renderSimulator();
+            draw('ov_body_acc', accountHtml());
+            draw('ov_body_lf', lifeformHtml());
+            draw('ov_body_prod', planetsHtml());
+            draw('ov_body_over', overloadHtml());
         }
-
-        // ── LF body ───────────────────────────────────────────────────────────
-        const lfBody = document.getElementById('ov_body_lf');
-        if (lfBody) {
-            if (!d.lf_collected) {
-                lfBody.innerHTML = `<div class="ov_hint">${L.hintLf}</div>`;
-            } else {
-                // Mostra i bonus aggregati solo se davvero letti dalla pagina Bonus LF
-                // (valore ≠ 0%); con i dati da accountInfo il bonus metallo è calcolato
-                // da OValue dalle ricerche attive, quindi evitiamo un fuorviante "0%".
-                const hasAggBonus = /[1-9]/.test(String(d.lfBonuses.metal)) || /[1-9]/.test(String(d.lfBonuses.classBonus));
-                let html = '';
-                if (hasAggBonus) {
-                    html += row(L.bonusMetal, `<span class="ov_val">${esc(d.lfBonuses.metal)}</span>`) +
-                            row(L.bonusClass, `<span class="ov_val">${esc(d.lfBonuses.classBonus)}</span>`);
-                } else if (d.lf_from_api) {
-                    html += `<div class="ov_hint">${L.lfApiNote}</div>`;
-                }
-                if (d.lfLevels && Object.keys(d.lfLevels).length) {
-                    const lfNames  = { 1: 'Humans', 2: "Rock'tal", 3: 'Mechas', 4: 'Kaelesh' };
-                    const lfColors = { 1: '#6fc52a', 2: '#e8a83a', 3: '#5a9ac8', 4: '#c850c0' };
-                    const levels = Object.entries(d.lfLevels).map(([k, v]) =>
-                        `<span style="color:${lfColors[k] || '#a0bcd4'}">${lfNames[k] || k}: <b>${esc(v)}</b></span>`).join(' · ');
-                    html += subTitle(L.lifeformLevels);
-                    html += `<div class="ov_row" style="display:block;padding:3px 0">${levels}</div>`;
-                }
-                lfBody.innerHTML = html;
-            }
-        }
-
-        // ── LF Research body ─────────────────────────────────────────────────
-        const lfrBody = document.getElementById('ov_body_lfr');
-        if (lfrBody) {
-            const pr    = d.planetResearches || {};
-            const total = getSidebarPlanets().length;
-            const done  = Object.keys(pr).length;
-            if (done === 0) {
-                lfrBody.innerHTML = `<div class="ov_hint">${L.hintLfResearch}</div>`;
-            } else {
-                let html = row(L.lfResearchPlanets(done, total), '');
-                if (done < total) html += `<div class="ov_hint">${L.hintLfResearch}</div>`;
-                lfrBody.innerHTML = html;
-            }
-        }
-
-        // ── Empire body ───────────────────────────────────────────────────────
-        const empBody = document.getElementById('ov_body_emp');
-        if (empBody) {
-            if (!d.empire_collected) {
-                empBody.innerHTML = `<div class="ov_hint">${L.hintEmpire(empireUrl())}</div>`;
-            } else {
-                const srcLabel = d.empire_api
-                    ? `<span class="ov_api_ok">${L.dataSourceApi}</span>`
-                    : `<span class="ov_api_dom">${L.dataSourceDom}</span>`;
-                let html = row(L.planets, `<span class="ov_val">${d.planets.length}</span> ${srcLabel}`) +
-                           row(L.plasma,  `<span class="ov_val">Lv. ${esc(d.settings.plasma)}</span>`);
-
-                const missing = getMissingPlanets();
-                if (missing.length) {
-                    html += subTitle(L.missingPlanets(missing.length));
-                    html += `<div class="ov_hint">${L.hintMissingPlanets(empireUrl())}</div>`;
-                    missing.forEach(p => { html += row(`✗ ${esc(p.name)} [${esc(p.coords)}]`, '—'); });
-                }
-
-                const lfMissing = getMissingLifeforms();
-                if (lfMissing.length) {
-                    html += subTitle(L.missingLf(lfMissing.length));
-                    html += `<div class="ov_hint">${L.hintMissingLf}</div>`;
-                    lfMissing.forEach(p => {
-                        const href = `?page=ingame&component=overview&cp=${p.id}`;
-                        html += `<div class="ov_row ov_dim"><span class="ov_lbl">✗ <a href="${href}" style="color:#5a9aca">${esc(p.name || p.coords)}</a></span><span>—</span></div>`;
-                    });
-                }
-
-                const knownLf = d.planets
-                    .map(p => ({ ...p, lifeform: d.planetLifeforms[p.id] || p.lifeform }))
-                    .filter(p => p.lifeform && p.lifeform !== 'none');
-                if (knownLf.length) {
-                    html += subTitle(L.activeLf(knownLf.length));
-                    knownLf.forEach(p => {
-                        html += `<div class="ov_row"><span class="ov_lbl">P${String(p.pos).padStart(2,'0')} · ${esc(p.name || '—')}</span>` +
-                                `<span style="color:${lfColor(p.lifeform)};font-weight:bold">${esc(p.lifeform)}</span></div>`;
-                    });
-                }
-
-                // Sovraccarico crawler — per-pianeta, solo Collezionista. Dedotto dalla
-                // produzione reale quando possibile (⚡), ininfluente se i crawler sono al
-                // tetto; altrimenti va letto dalle Impostazioni risorse di quel pianeta.
-                if (d.playerClass === 'collector') {
-                    const facMap   = d.crawlerFactorByPlanet || {};
-                    const chk      = d.overloadCheck || {};
-                    const capped   = id => chk[id] && chk[id].result === 'capped';
-                    const plist    = getSidebarPlanets();
-                    const readList = plist.filter(p => p.id != null && (facMap[p.id] !== undefined || capped(p.id)));
-                    html += subTitle(L.crawlerOverload(readList.length, plist.length));
-                    readList.forEach(p => {
-                        const lbl = `<span class="ov_lbl">P${String(p.pos).padStart(2,'0')} · ${esc(p.name || '—')}</span>`;
-                        if (facMap[p.id] === undefined) {
-                            html += `<div class="ov_row">${lbl}<span class="ov_dim">${L.overloadCapped}</span></div>`;
-                            return;
-                        }
-                        const f    = facMap[p.id];
-                        const auto = chk[p.id] && chk[p.id].result === 'api' ? ` <span class="ov_dim" title="${L.overloadAuto}">⚡</span>` : '';
-                        html += `<div class="ov_row">${lbl}<span class="${f > 100 ? 'ov_ok_txt' : 'ov_dim'}">${f}%${auto}</span></div>`;
-                    });
-                    const ovMissing = plist.filter(p => p.id != null && facMap[p.id] === undefined && !capped(p.id));
-                    if (ovMissing.length) {
-                        html += `<div class="ov_hint">${L.hintOverload}</div>`;
-                        ovMissing.forEach(p => {
-                            const href = `?page=ingame&component=resourcesettings&cp=${p.id}`;
-                            html += `<div class="ov_row ov_dim"><span class="ov_lbl">✗ <a href="${href}" style="color:#5a9aca">${esc(p.name || p.coords)}</a></span><span>—</span></div>`;
-                        });
-                    }
-                }
-
-                empBody.innerHTML = html;
-            }
-        }
-
-        document.querySelectorAll('.ov_empire_link').forEach(a => {
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-        });
-
-        renderProduction();
-        updateMenuStatus();
+        const dot = document.getElementById('ov_status_dot');
+        if (dot) dot.className = `ov_dot_${view.state}`;
     }
 
-    // ── RENDER PRODUZIONE (hero in cima al pannello) ────────────────────────────
-    // Blocco riassuntivo sempre visibile: nick + classe, produzione metallo 24h e un
-    // toggle di classe (Collezionista ⟷ Generale/Esploratore — un solo tasto perché
-    // Generale ed Esploratore danno la stessa produzione mineraria).
-    // Pura visualizzazione "what-if": non modifica nulla nel gioco (AGENTS.md).
-    const fmtNum   = (n) => new Intl.NumberFormat().format(Math.floor(n || 0));
-    const CLASS_COL = { collector: '#6aafdf', general: '#df8a6a', explorer: '#8adf6a' };
+    const STATE = {
+        ok: () => ['ok', `✓ ${T('chk_ok')}`], lithium: () => ['info', T('chk_title_lithium')],
+        todo: () => ['warn', L.todo(view.todo)], nocompare: () => ['mute', L.noCompare], empty: () => ['mute', L.noData]
+    };
 
-    function renderProduction() {
-        const hero = document.getElementById('ov_hero');
-        if (!hero) return;
-
-        if (!d.empire_collected || !Array.isArray(d.planets) || d.planets.length === 0) {
-            hero.innerHTML = `<div class="ov_hint">${L.hintProd}</div>`;
-            return;
-        }
-
-        const model = buildProductionModel();                 // realClass: 'collector' | 'other'
-        const real  = computeProduction(model, null);         // produzione classe reale
-        // Un solo tasto per Generale/Esploratore → valori neutri 'collector' | 'other'.
-        const selPc = simClass || model.realClass;
-        const sim   = computeProduction(model, selPc);
-        const delta = sim.daily - real.daily;
-        const isReal = selPc === model.realClass;
-
-        // Identità (nick + classe reale) — la produzione va "sotto al nick e classe".
+    function heroHtml() {
         const pc = d.playerClass;
-        const className = pc && pc !== 'none' ? (CLASS_NAMES[pc] || pc) : '—';
-        const classCol  = CLASS_COL[pc] || '#7a9ab2';
-        let html = `<div class="ov_hero_id">` +
-                   `<span class="ov_hero_nick">${esc(d.playerName || '—')}</span>` +
-                   `<span class="ov_hero_class" style="color:${classCol};border-color:${classCol}33">${esc(className)}</span>` +
-                   `</div>`;
+        const [kind, title] = STATE[view.state]();
+        let html = `<div class="ov_id"><span class="ov_hero_nick">${esc(d.playerName || '—')}</span>` +
+            (pc && pc !== 'none' ? tag('mute', esc(CLASS_NAMES[pc] || pc)) : '') + '</div>' +
+            `<p class="ov_state ov_s_${kind}" role="status">${title}</p>`;
+        if (view.state === 'empty') return `${html}<p class="ov_text">${L.start}</p>`;
 
-        // Produzione grande (classe selezionata). Se sto simulando, mostro anche il delta.
-        html += `<div class="ov_hero_label">${L.prod24h}${isReal ? '' : ` · ${L.prodSim}`}</div>`;
-        html += `<div class="ov_hero_val">${fmtNum(sim.daily)}</div>`;
-        if (!isReal) {
-            const up = delta >= 0;
-            const dCol = up ? '#00ff9d' : '#ff2a6d';
-            const sign = up ? '+' : '';
-            const pct  = real.daily > 0 ? ` (${sign}${(delta / real.daily * 100).toFixed(1)}%)` : '';
-            html += `<div class="ov_hero_delta" style="color:${dCol}">${sign}${fmtNum(delta)}${pct} <span class="ov_dim">${L.prodVsCurrent}</span></div>`;
+        const num = (label, value, cls = '') => `<div class="${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+        if (view.real == null) {
+            html += `<dl class="ov_nums">${num(L.estimatedOnly, OV.formatInt(view.model.daily), 'ov_wide')}</dl>`;
+            if (!view.check) html += `<p class="ov_text">${L.noReal}</p>`;
+            return html;
         }
-
-        // Toggle classe: Collezionista ⟷ Generale/Esploratore
-        html += `<div class="ov_pc_row">`;
-        for (const opt of [{ pc: 'collector', label: CLASS_NAMES.collector }, { pc: 'other', label: L.prodOtherClass }]) {
-            const on = opt.pc === selPc;
-            const col = opt.pc === 'collector' ? CLASS_COL.collector : '#df8a6a';
-            html += `<button class="ov_pc_btn${on ? ' ov_pc_on' : ''}" data-pc="${opt.pc}" ` +
-                    `style="${on ? `border-color:${col};color:${col}` : ''}">${opt.label}</button>`;
+        // Sotto lo scarto di arrotondamento la differenza è zero, come nel Production Core
+        const diff = view.model.daily - view.real;
+        const same = Math.abs(diff) <= Math.abs(view.real) * OV.ALERT_TOL;
+        html += `<dl class="ov_nums">${num(L.real, OV.formatInt(view.real))}${num(L.estimated, OV.formatInt(view.model.daily))}` +
+            `${same ? '' : num(T('chk_diff'), `${OV.signed(diff)} <small>${T('chk_per_day')}</small>`, 'ov_wide ov_diff')}</dl>`;
+        if (view.check.at) {
+            const at = new Date(view.check.at).toLocaleString(PANEL_LANG, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            html += `<p class="ov_when">${texts.fill('chk_read_at', { d: at })}</p>`;
         }
-        html += `</div>`;
-
-        hero.innerHTML = html;
-
-        // Handler dei pulsanti classe (nodi freschi ad ogni render → nessun leak)
-        hero.querySelectorAll('.ov_pc_btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                simClass = btn.getAttribute('data-pc');
-                renderProduction();
-            });
-        });
+        return html;
     }
 
-    function updateMenuStatus() {
-        const circle = document.getElementById('ov_status_circle');
-        if (!circle) return;
-        const all = d.overview_collected && d.lf_collected && d.empire_collected;
-        const any = d.overview_collected || d.lf_collected || d.empire_collected;
-        if (all) {
-            circle.setAttribute('fill', '#00ff9d');
-            circle.setAttribute('filter', 'url(#ov_dot_glow)');
-        } else if (any) {
-            circle.setAttribute('fill', '#ffb800');
-            circle.setAttribute('filter', 'url(#ov_dot_glow)');
-        } else {
-            circle.setAttribute('fill', '#334155');
-            circle.removeAttribute('filter');
-        }
+    const LEVEL_TAG = { read: 'ok', num: 'warn', unk: 'mute' };
+    function causeHtml(c) {
+        // Le cause di tutto l'account si leggono su un pianeta qualsiasi: resta quello attivo
+        const id = c.i != null ? view.model.planets[c.i]?.gid : getPlanetType() === 'moon' ? view.model.planets[0]?.gid : null;
+        const page = {
+            settings: [gameUrl('resourcesettings', id), L.goSettings], research: [gameUrl('lfresearch', id), L.goResearch],
+            overview: [gameUrl('overview', id), L.goOverview], empire: [empireUrl(), L.goEmpire]
+        }[c.page];
+        return `<li><div class="ov_head"><b>${esc(c.title)}</b><span class="ov_amount">${OV.signed(c.daily)}</span></div>` +
+            `${tag(LEVEL_TAG[c.level], T('chk_lv_' + c.level))}` +
+            (c.intro ? `<p class="ov_text">${esc(c.intro)}</p>` : '') +
+            c.lines.map(l => `<p class="ov_text${c.intro ? ' ov_opt' : ''}">${esc(l)}</p>`).join('') +
+            (page ? link(...page) : '') + '</li>';
     }
 
-    // ── INJECT UI ─────────────────────────────────────────────────────────────
+    function missingHtml(m) {
+        const planets = m.planets.map(p => p.href ? link(p.href, planetLabel(p)) : `<span class="ov_chip">${planetLabel(p)}</span>`).join('');
+        return `<li><b>${m.title}</b><p class="ov_text">${m.why}</p>${planets ? `<div class="ov_chips">${planets}</div>` : ''}${m.page ? link(...m.page) : ''}</li>`;
+    }
+
+    // Simulatore di classe: Generale ed Esploratore danno la stessa produzione, un solo tasto.
+    // Pura visualizzazione "what-if": non modifica nulla nel gioco (AGENTS.md).
+    function renderSimulator() {
+        const real = view.model.settings.playerClass, selected = simClass || real;
+        const sim = computeProduction(view.model, selected).daily, delta = sim - view.model.daily;
+        const pct = view.model.daily > 0 ? ` (${delta < 0 ? '−' : '+'}${Math.abs(delta / view.model.daily * 100).toFixed(1)}%)` : '';
+        const button = (pc, label) => `<button type="button" data-pc="${pc}" aria-pressed="${pc === selected}">${label}</button>`;
+        draw('ov_sim', `<div class="ov_seg">${button('collector', CLASS_NAMES.collector)}${button('other', L.otherClass)}</div>` +
+            row(L.estimatedOnly + (selected === real ? '' : ` · ${L.simulated}`), `<b>${OV.formatInt(sim)}</b>`) +
+            (selected === real ? '' : row(L.vsCurrent, `<span class="${delta < 0 ? 'ov_bad' : 'ov_good'}">${OV.signed(delta)}${pct}</span>`)));
+    }
+
+    function accountHtml() {
+        const ally = d.allianceClass && d.allianceClass !== 'none' ? esc(ALLY_NAMES[d.allianceClass] || d.allianceClass) : L.none;
+        return row(L.allyClass, ally) + row(L.plasma, esc(d.settings.plasma)) + row(L.planets, d.planets.length) +
+            row(L.source, d.empire_api ? L.srcApi : L.srcDom);
+    }
+
+    const SPECIES_LABEL = { Humans: 'opt_humans', Rocktal: 'opt_rocktal', Mechas: 'opt_mecha', Kaelesh: 'opt_kaelesh' };
+    const speciesName = (name) => SPECIES_LABEL[name] ? T(SPECIES_LABEL[name]) : esc(name);
+    function lifeformHtml() {
+        // Il totale vale solo se letto dalla pagina Bonus LF: altrimenti lo calcola OValue
+        const read = [d.lfBonuses.metal, d.lfBonuses.classBonus].some(v => /[1-9]/.test(String(v)));
+        const done = Object.keys(d.planetResearches || {}).length;
+        let html = read ? row(L.bonusMetal, esc(d.lfBonuses.metal)) + row(L.bonusClass, esc(d.lfBonuses.classBonus))
+            : done ? row(L.bonusMetal, L.lfAuto) : '';
+        const levels = Object.entries(d.lfLevels || {}).map(([k, v]) => `${speciesName(LF_NUM_MAP[k] || k)} ${esc(v)}`).join(' · ');
+        if (levels) html += row(L.levels, levels);
+        html += row(L.research, `${done}/${Math.max(done, getSidebarPlanets().length)}`);
+        const species = d.planets.map(p => ({ ...p, lifeform: d.planetLifeforms[p.id] || p.lifeform })).filter(p => p.lifeform && p.lifeform !== 'none');
+        if (species.length) html += `<h4>${L.species} (${species.length})</h4>` + species.map(p => row(planetLabel(p), speciesName(p.lifeform))).join('');
+        return html;
+    }
+
+    // Stima di OValue e, dove OGame la comunica, differenza con la produzione reale
+    function planetsHtml() {
+        const { settings, planets } = view.model;
+        const lf = OV.calcLFResearchBonus(planets, settings);
+        return planets.map((p, i) => {
+            const daily = OV.calcPlanetMetalProduction(p, settings, lf).total * 24;
+            const real = view.check?.planets[i]?.real;
+            const diff = real == null ? null : daily - real * 24;
+            const note = diff == null ? '' : Math.abs(diff) <= Math.abs(real * 24) * OV.ALERT_TOL ? '<small class="ov_good">✓</small>' : `<small class="ov_warn">${OV.signed(diff)}</small>`;
+            return row(planetLabel(p), `${OV.formatInt(daily)} ${note}`);
+        }).join('');
+    }
+
+    // Sovraccarico crawler, solo Collezionista: letto, dedotto dalla produzione reale o al tetto
+    function overloadHtml() {
+        const box = document.getElementById('ov_over_box');
+        const show = d.playerClass === 'collector';
+        if (box) box.hidden = !show;
+        if (!show) return '';
+        return d.planets.filter(p => p.id != null).map(p => {
+            const o = overloadOf(p.id);
+            return row(planetLabel(p), o.state === 'read' ? `${o.factor}%${o.auto ? ` · ${L.overloadAuto}` : ''}` : o.state === 'capped' ? L.overloadCapped : L.overloadUnknown);
+        }).join('');
+    }
+
+    // ── STILE ──
+    // Colori, etichette e pulsanti di OValue (tailwind.config.js, style.css). Ogni regola
+    // parte da un id dello script: nessuna può toccare gli elementi di OGame.
     GM_addStyle(`
-        #ov_panel { position:fixed; left:0; top:0; width:232px;
-            background:#151923; border-right:1px solid rgba(255,255,255,.07); z-index:9999; color:#e2e8f0;
-            display:none; box-shadow:4px 0 24px rgba(0,0,0,.7);
-            font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; font-size:12px; user-select:none;
-            flex-direction:column; }
+        #ov_panel { position:fixed; left:0; top:0; z-index:9999; box-sizing:border-box; width:320px; max-width:100vw;
+            display:none; flex-direction:column; color:#e2e8f0; background:#070c18; border:1px solid #1e293b; border-radius:12px;
+            box-shadow:0 8px 32px rgba(0,0,0,.6); overflow:hidden; text-align:left;
+            font:400 13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
         #ov_panel.ov_open { display:flex; }
-        #ov_hdr { background:#070c18; border-bottom:1px solid rgba(255,255,255,.07);
-            padding:8px 10px; display:flex; align-items:center; gap:6px;
-            cursor:move; flex-shrink:0; }
-        #ov_hdr_title { font-weight:700; color:#e2e8f0; font-size:10px; flex-grow:1; text-decoration:none;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-            text-transform:uppercase; letter-spacing:.1em; }
-        #ov_speed { font-size:9px; color:#64748b; white-space:nowrap;
-            overflow:hidden; text-overflow:ellipsis; max-width:105px;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-        #ov_close { background:none; border:none; color:#64748b; cursor:pointer;
-            font-size:14px; line-height:1; padding:0 2px; flex-shrink:0;
-            font-family:inherit; transition:color 150ms; }
-        #ov_close:hover { color:#94a3b8; }
-        #ov_content { flex:1; overflow-y:auto; padding:6px 8px;
-            scrollbar-width:thin; scrollbar-color:#2d3748 #0b0e14; }
-        #ov_content::-webkit-scrollbar { width:3px; }
-        #ov_content::-webkit-scrollbar-track { background:#0b0e14; }
-        #ov_content::-webkit-scrollbar-thumb { background:#2d3748; border-radius:2px; }
-        #ov_footer { padding:7px 8px; border-top:1px solid rgba(255,255,255,.06); flex-shrink:0;
-            display:flex; flex-direction:column; gap:5px; }
-        .ov_sec { margin-bottom:2px; }
-        .ov_sec_hdr { display:flex; align-items:center; gap:5px;
-            padding:5px 4px; cursor:pointer; border-radius:6px; transition:background 150ms; }
-        .ov_sec_hdr:hover { background:rgba(255,255,255,.04); }
-        .ov_sec_dot { width:5px; height:5px; border-radius:50%;
-            background:#00f0ff; opacity:.45; flex-shrink:0; transition:opacity 150ms; }
-        .ov_sec_hdr:hover .ov_sec_dot { opacity:1; }
-        .ov_sec_lnk { font-size:9px; font-weight:900; color:#64748b; text-decoration:none;
-            letter-spacing:.1em; text-transform:uppercase; flex-shrink:0;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; transition:color 150ms; }
-        .ov_sec_hdr:hover .ov_sec_lnk,
-        .ov_sec_lnk:hover { color:#94a3b8; }
-        .ov_sec_div { flex:1; height:1px; background:rgba(255,255,255,.05); }
-        .ov_sec_toggle { font-size:9px; color:#64748b; flex-shrink:0; transition:transform 150ms; line-height:1; }
-        .ov_badge { font-size:8px; font-weight:900; padding:2px 5px; border-radius:4px; white-space:nowrap;
-            text-transform:uppercase; letter-spacing:.04em;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-        .ov_ok  { background:rgba(0,255,157,.1); color:#00ff9d; border:1px solid rgba(0,255,157,.2); }
-        .ov_ko  { background:rgba(255,42,109,.08); color:#ff2a6d; border:1px solid rgba(255,42,109,.15); }
-        .ov_body { overflow:hidden; }
-        .ov_body.collapsed { display:none; }
-        .ov_row { display:flex; justify-content:space-between; align-items:center;
-            padding:4px 4px; font-size:11px; border-bottom:1px solid rgba(255,255,255,.04); gap:4px; }
-        .ov_row:last-child { border-bottom:none; }
-        .ov_lbl { color:#64748b; flex-shrink:0; }
-        .ov_val { color:#94a3b8; text-align:right; font-weight:600; }
-        .ov_ok_txt { color:#00ff9d; font-weight:600; }
-        .ov_warn { color:#ffb800; }
-        .ov_dim  { color:#334155; font-style:italic; }
-        .ov_api_ok { color:#00ff9d; font-size:8px; font-weight:900;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-            background:rgba(0,255,157,.08); border:1px solid rgba(0,255,157,.2);
-            border-radius:4px; padding:1px 4px; text-transform:uppercase; letter-spacing:.04em; }
-        .ov_api_dom { color:#ffb800; font-size:8px; font-weight:900;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-            background:rgba(255,184,0,.08); border:1px solid rgba(255,184,0,.2);
-            border-radius:4px; padding:1px 4px; text-transform:uppercase; letter-spacing:.04em; }
-        .ov_hint { font-size:11px; color:#64748b; padding:4px 4px; line-height:1.45; }
-        .ov_hint a { color:#38bdf8; text-decoration:underline; }
-        .ov_sub { font-size:9px; font-weight:700; color:#64748b; margin:6px 4px 2px;
-            text-transform:uppercase; letter-spacing:.1em;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-        .ov_item_name { max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        #ov_open_app, #ov_report, #ov_refresh, #ov_export, #ov_reset { display:block; box-sizing:border-box; text-decoration:none; width:100%; padding:7px 0;
-            border-radius:8px; font-size:11px; font-family:inherit; font-weight:600;
-            text-align:center; cursor:pointer; transition:background 150ms,border-color 150ms; }
-        #ov_open_app { background:rgba(0,255,157,.08); border:1px solid rgba(0,255,157,.2); color:#00ff9d; font-weight:700; }
-        #ov_open_app:hover { background:rgba(0,255,157,.15); border-color:rgba(0,255,157,.35); }
-        #ov_report { background:rgba(255,184,0,.07); border:1px solid rgba(255,184,0,.18); color:#ffb800; }
-        #ov_report:hover { background:rgba(255,184,0,.13); border-color:rgba(255,184,0,.3); }
-        #ov_refresh { background:rgba(56,189,248,.07); border:1px solid rgba(56,189,248,.15); color:#38bdf8; }
-        #ov_refresh:hover { background:rgba(56,189,248,.13); border-color:rgba(56,189,248,.25); }
-        #ov_refresh:disabled { opacity:.4; cursor:not-allowed; }
-        #ov_export { background:rgba(0,240,255,.07); border:1px solid rgba(0,240,255,.15); color:#00f0ff; }
-        #ov_export:hover { background:rgba(0,240,255,.13); border-color:rgba(0,240,255,.25); }
-        #ov_reset { background:rgba(255,42,109,.07); border:1px solid rgba(255,42,109,.15); color:#ff2a6d; }
-        #ov_reset:hover { background:rgba(255,42,109,.13); border-color:rgba(255,42,109,.25); }
-        #ov_hero { padding:9px 10px 10px; margin:-6px -8px 6px; background:#0f131c;
-            border-bottom:1px solid rgba(255,255,255,.07); }
-        #ov_hero .ov_hint { padding:6px 2px; }
-        .ov_hero_id { display:flex; align-items:center; gap:6px; margin-bottom:8px; min-width:0; }
-        .ov_hero_nick { color:#e2e8f0; font-weight:700; font-size:12px; flex:1; min-width:0;
+        #ov_panel *, #ov_panel *::before, #ov_panel *::after { box-sizing:border-box; }
+        #ov_panel [hidden] { display:none; }
+        #ov_panel p, #ov_panel ul, #ov_panel li, #ov_panel dl, #ov_panel dt, #ov_panel dd, #ov_panel h3, #ov_panel h4, #ov_panel section {
+            margin:0; padding:0; float:none; width:auto; height:auto; background:none; border:0; list-style:none; font-size:inherit; line-height:inherit; text-align:left; }
+        #ov_panel span, #ov_panel small, #ov_panel b { float:none; line-height:inherit; }
+        #ov_panel b { font-weight:600; color:#f1f5f9; }
+        #ov_panel a { color:#7dd3fc; text-decoration:underline; text-underline-offset:2px; }
+        #ov_panel button, #ov_panel a.ov_btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; float:none;
+            width:auto; min-width:0; height:auto; min-height:34px; margin:0; padding:4px 10px; border:1px solid #1e293b; border-radius:6px;
+            background:transparent; color:#cbd5e1; font:inherit; font-size:12px; font-weight:600; line-height:1.25; text-align:center; text-decoration:none; text-transform:none;
+            text-shadow:none; box-shadow:none; cursor:pointer; transition:background-color 150ms,border-color 150ms,color 150ms; }
+        #ov_panel button:hover, #ov_panel a.ov_btn:hover { border-color:#475569; color:#f1f5f9; }
+        #ov_panel button:disabled { opacity:.5; cursor:wait; }
+        #ov_panel :focus-visible { outline:2px solid #00f0ff; outline-offset:-2px; }
+        #ov_panel button.ov_primary { background:#00f0ff; border-color:#00f0ff; color:#04121a; }
+        #ov_panel button.ov_primary:hover { background:#5cf6ff; color:#04121a; }
+
+        #ov_panel #ov_hdr { display:flex; align-items:center; gap:4px; padding:8px 8px 8px 14px; background:#0d1525;
+            border-bottom:1px solid #1e293b; cursor:move; user-select:none; touch-action:none; flex:none; }
+        #ov_panel #ov_logo { display:block; flex:none; line-height:0; color:#e2e8f0; font-weight:700; text-decoration:none; }
+        #ov_panel #ov_logo img { display:block; width:89px; height:26px; border:0; font-size:15px; line-height:26px; }
+        #ov_panel #ov_speed { flex:1; min-width:0; padding-left:8px; color:#94a3b8; font-size:11px; text-align:right;
             overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .ov_hero_class { flex-shrink:0; font-size:9px; font-weight:700; padding:2px 6px; border-radius:4px;
-            border:1px solid transparent; text-transform:uppercase; letter-spacing:.05em;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-        .ov_hero_label { font-size:9px; color:#64748b; text-transform:uppercase; letter-spacing:.1em;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; margin-bottom:1px; }
-        .ov_hero_val { font-size:22px; font-weight:800; color:#00ff9d; line-height:1.15;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:-.02em; }
-        .ov_hero_delta { font-size:11px; font-weight:700; margin-top:2px; }
-        .ov_pc_row { display:flex; gap:5px; margin-top:8px; }
-        .ov_pc_btn { flex:1; padding:6px 0; font-size:10px; font-family:inherit; font-weight:600;
-            color:#94a3b8; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.1);
-            border-radius:6px; cursor:pointer; transition:background 150ms,border-color 150ms,color 150ms;
-            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .ov_pc_btn:hover { background:rgba(255,255,255,.07); }
-        .ov_pc_btn.ov_pc_on { background:rgba(0,240,255,.06); font-weight:700; }
+        #ov_panel #ov_hdr button { width:30px; min-height:30px; padding:0; border-color:transparent; color:#94a3b8; font-size:15px; }
+        #ov_panel #ov_hdr button:hover { color:#f1f5f9; background:#131d31; }
+        #ov_panel #ov_move { cursor:move; }
+
+        #ov_panel #ov_content { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:14px;
+            scrollbar-width:thin; scrollbar-color:#334155 transparent; }
+        #ov_panel .ov_id { display:flex; align-items:center; gap:8px; }
+        #ov_panel .ov_hero_nick { flex:1; min-width:0; color:#cbd5e1; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #ov_panel .ov_state { margin-top:8px; font-size:17px; font-weight:700; line-height:1.3; }
+        #ov_panel .ov_s_ok { color:#00ff9d; } #ov_panel .ov_s_warn { color:#ffb800; }
+        #ov_panel .ov_s_info { color:#7dd3fc; } #ov_panel .ov_s_mute { color:#cbd5e1; }
+        #ov_panel .ov_nums { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; margin-top:12px; }
+        #ov_panel .ov_nums > div { min-width:0; } #ov_panel .ov_nums > .ov_wide { grid-column:1 / -1; }
+        #ov_panel .ov_nums dt { color:#94a3b8; font-size:11px; font-weight:500; }
+        #ov_panel .ov_nums dd { color:#f1f5f9; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        #ov_panel .ov_diff dd { color:#ffb800; } #ov_panel .ov_nums small { color:#94a3b8; font-size:11px; font-weight:400; }
+        #ov_panel .ov_when { margin-top:8px; color:#94a3b8; font-size:11px; }
+        #ov_panel #ov_actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+        #ov_panel #ov_note { margin-top:8px; color:#94a3b8; font-size:12px; } #ov_panel #ov_note:empty { display:none; }
+
+        #ov_panel h3 { margin:18px 0 2px; color:#f1f5f9; font-size:13px; font-weight:700; }
+        #ov_panel h4 { margin:10px 0 2px; color:#94a3b8; font-size:11px; font-weight:600; }
+        #ov_panel #ov_content li { padding:10px 0; border-top:1px solid #1e293b; overflow-wrap:anywhere; }
+        #ov_panel #ov_content h3 + ul > li:first-child { border-top:0; }
+        #ov_panel .ov_head { display:flex; align-items:baseline; gap:10px; } #ov_panel .ov_head b { flex:1; min-width:0; }
+        #ov_panel .ov_amount { flex:none; color:#ffb800; font-weight:600; font-variant-numeric:tabular-nums; }
+        #ov_panel .ov_text { margin-top:4px; color:#cbd5e1; font-size:12px; } #ov_panel .ov_opt { padding-left:12px; }
+        #ov_panel a.ov_go { display:inline-flex; align-items:center; min-height:24px; margin-top:4px; font-size:12px; font-weight:600; }
+        #ov_panel .ov_chips { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; color:#94a3b8; font-size:12px; }
+        #ov_panel .ov_tag { display:inline-block; flex:none; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:600; }
+        #ov_panel .ov_t_ok { color:#34d399; background:rgba(52,211,153,.1); } #ov_panel .ov_t_warn { color:#fbbf24; background:rgba(251,191,36,.1); }
+        #ov_panel .ov_t_mute { color:#94a3b8; background:#131d31; }
+
+        #ov_panel details { display:block; float:none; margin-top:10px; padding:0; background:#0d1525; border:1px solid #1e293b; border-radius:8px; }
+        #ov_panel details details { margin:0; background:none; border:0; border-top:1px solid #1e293b; border-radius:0; }
+        #ov_panel summary { display:flex; align-items:center; min-height:36px; padding:4px 12px; color:#e2e8f0; font-size:12px; font-weight:600; cursor:pointer; list-style:none; }
+        #ov_panel summary::-webkit-details-marker { display:none; }
+        #ov_panel summary::after { content:""; width:7px; height:7px; margin-left:auto; border:solid #94a3b8; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); transition:transform 150ms; }
+        #ov_panel details[open] > summary::after { transform:translateY(2px) rotate(225deg); }
+        #ov_panel .ov_body { padding:0 12px 10px; }
+        #ov_panel .ov_row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:12px; }
+        #ov_panel .ov_lbl { min-width:0; color:#94a3b8; overflow-wrap:anywhere; }
+        #ov_panel .ov_val { flex:none; max-width:65%; color:#e2e8f0; text-align:right; font-variant-numeric:tabular-nums; }
+        #ov_panel .ov_good { color:#00ff9d; } #ov_panel .ov_bad { color:#fb7185; } #ov_panel .ov_warn { color:#ffb800; }
+        #ov_panel .ov_seg { display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-bottom:6px; padding:2px; background:#0a101e; border:1px solid #1e293b; border-radius:7px; }
+        #ov_panel .ov_seg button { border-color:transparent; color:#94a3b8; font-weight:500; }
+        #ov_panel .ov_seg button[aria-pressed="true"] { background:#131d31; border-color:#334155; color:#f1f5f9; font-weight:600; }
+
+        #ov_panel #ov_footer { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px 14px; background:#0d1525; border-top:1px solid #1e293b; flex:none; }
+        #ov_panel #ov_kofi { color:#fcd34d; border-color:rgba(252,211,77,.3); } #ov_panel #ov_kofi:hover { border-color:rgba(252,211,77,.6); }
+        #ov_panel #ov_kofi svg { width:14px; height:14px; flex:none; }
+        #ov_panel #ov_reset:hover { color:#fb7185; border-color:rgba(251,113,133,.5); }
+        @media (pointer:coarse) {
+            #ov_panel button, #ov_panel a.ov_btn, #ov_panel summary, #ov_panel a.ov_go { min-height:44px; }
+            #ov_panel #ov_hdr button { width:44px; min-height:44px; }
+        }
+        @media (prefers-reduced-motion:reduce) { #ov_panel * { transition:none; } }
+
+        #ov_icon_btn { position:relative; display:block; width:26px; height:26px; line-height:0; }
+        #ov_icon_btn img { display:block; width:26px; height:26px; border:0; border-radius:4px; }
+        #ov_status_dot { position:absolute; right:-2px; bottom:-2px; width:9px; height:9px; border:2px solid #0b0e14; border-radius:50%; background:#64748b; }
+        #ov_status_dot.ov_dot_ok { background:#00ff9d; } #ov_status_dot.ov_dot_lithium { background:#38bdf8; } #ov_status_dot.ov_dot_todo { background:#ffb800; }
     `);
 
+    // ── PANNELLO ──
+    // Parti di OGame da lasciare libere: menu e negozio, barra pianeti, pubblicità, note legali
+    const KEEP_CLEAR = '#mmonetbar, #officers, #links, #menuTable, #planetList, #banner_skyscraper';
+    const FOOTERS = '#siteFooter, #footer, footer, #legal';
+    const NARROW = 700;   // sotto questa larghezza il pannello non si riapre da solo a ogni pagina
+
     function injectUI() {
-        const menuTable = document.getElementById('menuTable');
-        if (menuTable) {
-            const li = document.createElement('li');
-            li.innerHTML = `
-                <span class="menu_icon">
-                    <a id="ov_icon_btn" href="#" target="_self" style="display:block;line-height:0;">
-                        <svg id="ov_icon_svg" width="26" height="26" viewBox="0 0 26 26" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <filter id="ov_dot_glow" x="-100%" y="-100%" width="300%" height="300%">
-                                    <feGaussianBlur stdDeviation="2" result="blur"/>
-                                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                                </filter>
-                            </defs>
-                            <rect width="26" height="26" rx="4" fill="#0b0e14" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
-                            <circle id="ov_status_circle" cx="13" cy="13" r="4" fill="#334155"/>
-                        </svg>
-                    </a>
-                </span>
-                <a class="menubutton" href="#" id="ov_menu_btn"><span class="textlabel">OValue</span></a>
-            `;
-            menuTable.appendChild(li);
-            const togglePanel = e => {
-                e.preventDefault();
-                const panel = document.getElementById('ov_panel');
-                const open  = !panel.classList.contains('ov_open');
-                panel.classList.toggle('ov_open', open);
-                GM_setValue(PANEL_KEY, open);
-            };
-            document.getElementById('ov_menu_btn').addEventListener('click', togglePanel);
-            document.getElementById('ov_icon_btn').addEventListener('click', togglePanel);
-        }
+        const collapsed = GM_getValue(PANEL_COL_KEY, {});
+        const box = (id, title, body, openByDefault) =>
+            `<details id="${id}" data-sec="${id}"${(collapsed[id] === undefined ? openByDefault : !collapsed[id]) ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
+        const inner = (id, title, bodyId) => box(id, title, `<div class="ov_body" id="${bodyId}"></div>`, false);
+        const external = `target="_blank" rel="noopener noreferrer"`;
 
         const panel = document.createElement('div');
         panel.id = 'ov_panel';
-        if (GM_getValue(PANEL_KEY, false)) panel.classList.add('ov_open');
-        // Stato collasso sezioni (persistito)
-        const collapsed = GM_getValue(PANEL_COL_KEY, {});
-        const mkSec = (id, lnkHref, lnkLabel, badgeId, bodyId, bodyHtml, lnkExtra = '') => {
-            const isCollapsed = !!collapsed[id];
-            // Separa l'emoji dal testo per evitare che letter-spacing/uppercase si applichi all'emoji
-            const emojiMatch = lnkLabel.match(/^([\p{Emoji_Presentation}\p{Extended_Pictographic}])\s*/u);
-            const emoji = emojiMatch ? `<span style="font-size:10px;letter-spacing:0;text-transform:none;margin-right:2px;">${emojiMatch[1]}</span>` : '';
-            const labelText = emojiMatch ? lnkLabel.slice(emojiMatch[0].length) : lnkLabel;
-            return `
-            <div class="ov_sec" data-sec="${id}">
-                <div class="ov_sec_hdr">
-                    <span class="ov_sec_dot"></span>
-                    <a class="ov_sec_lnk${lnkExtra ? ' ' + lnkExtra : ''}" href="${lnkHref}"${lnkExtra ? ' target="_blank" rel="noopener noreferrer"' : ''}>${emoji}${labelText}</a>
-                    <span class="ov_sec_div"></span>
-                    <span id="${badgeId}" class="ov_badge ov_ko">${L.badgeMissing}</span>
-                    <span class="ov_sec_toggle" style="transform:rotate(${isCollapsed ? '-90' : '0'}deg)">▾</span>
-                </div>
-                <div id="${bodyId}" class="ov_body${isCollapsed ? ' collapsed' : ''}">${bodyHtml}</div>
-            </div>`;
-        };
-
+        panel.setAttribute('role', 'region');
+        panel.setAttribute('aria-label', 'OValue Exporter');
         panel.innerHTML = `
             <div id="ov_hdr">
-                <a id="ov_hdr_title" href="https://ovalue.net/" target="_blank" rel="noopener noreferrer" title="${L.openOValue}">⬡ OValue ↗</a>
+                <a id="ov_logo" href="https://ovalue.net/" ${external} title="${L.openOValue}"><img src="${LOGO}" alt="OValue" width="89" height="26" draggable="false"></a>
                 <span id="ov_speed"></span>
-                <button id="ov_close" title="${L.close}">${L.close}</button>
+                <button type="button" id="ov_move" aria-label="${L.move}" title="${L.move}">⠿</button>
+                <button type="button" id="ov_close" aria-label="${L.close}" title="${L.close}">✕</button>
             </div>
             <div id="ov_content">
-                <div id="ov_hero"><div class="ov_hint">${L.hintProd}</div></div>
-                ${mkSec('ov', '?page=ingame&component=overview', L.overview, 'ov_bdg_ov', 'ov_body_ov', `<div class="ov_hint">${L.hintOverview}</div>`)}
-                ${mkSec('lf', '?page=ingame&component=lfbonuses', L.lifeform, 'ov_bdg_lf', 'ov_body_lf', `<div class="ov_hint">${L.hintLf}</div>`)}
-                ${mkSec('lfr', '?page=ingame&component=lfresearch', L.lfResearch, 'ov_bdg_lfr', 'ov_body_lfr', `<div class="ov_hint">${L.hintLfResearch}</div>`)}
-                ${mkSec('emp', empireUrl(), L.empire, 'ov_bdg_emp', 'ov_body_emp', `<div class="ov_hint">${L.hintEmpire(empireUrl())}</div>`, 'ov_empire_link')}
+                <div id="ov_hero"></div>
+                <div id="ov_actions">
+                    <button type="button" id="ov_refresh" class="ov_primary">${L.refresh}</button>
+                    <a id="ov_open_app" class="ov_btn" href="https://ovalue.net/" ${external}>${L.openOValue}</a>
+                </div>
+                <p id="ov_note" role="status"></p>
+                <section id="ov_issues"></section>
+                <section id="ov_missing"></section>
+                ${box('ov_sim_box', L.sim, '<div class="ov_body" id="ov_sim"></div>', true)}
+                ${box('ov_detail', L.detail, inner('ov_prod_box', L.planetsSec, 'ov_body_prod') + inner('ov_acc_box', L.account, 'ov_body_acc') +
+                    inner('ov_lf_box', L.lifeform, 'ov_body_lf') + inner('ov_over_box', L.overload, 'ov_body_over'), false)}
             </div>
+            <!-- Donazione facoltativa: nessuna funzione dipende da lei (AGENTS.md §1.8).
+                 Segnalazione: solo un link, nessun dato parte da qui (AGENTS.md §1.9). -->
             <div id="ov_footer">
-                <a id="ov_open_app" href="https://ovalue.net/" target="_blank" rel="noopener noreferrer">${L.openOValue}</a>
-                <!-- Solo un link: il modulo di segnalazione (con diagnostica opzionale) sta su
-                     ovalue.net, che aprendosi riceve anche i dati aggiornati dall'exporter.
-                     Nessun dato parte da qui (AGENTS.md §1.9). -->
-                <a id="ov_report" href="https://ovalue.net/settings#support" target="_blank" rel="noopener noreferrer">${L.report}</a>
-                <button id="ov_refresh">${L.refresh}</button>
-                <button id="ov_export">${L.export}</button>
-                <button id="ov_reset">${L.reset}</button>
-            </div>
-        `;
+                <a id="ov_kofi" class="ov_btn" href="https://ko-fi.com/galax95" ${external} title="Ko-fi (${L.newTab})">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>${L.donate}</a>
+                <a id="ov_report" class="ov_btn" href="https://ovalue.net/settings#support" ${external}>${L.report}</a>
+                <button type="button" id="ov_export">${L.exportData}</button>
+                <button type="button" id="ov_reset">${L.reset}</button>
+            </div>`;
         document.body.appendChild(panel);
+        const byId = (id) => document.getElementById(id);
 
-        // Rileva l'altezza del footer OGame per non sovrapporre i pulsanti
-        function ogameFooterHeight() {
-            for (const sel of ['#footer', 'footer', '.footer', '#ogame_footer', '#legal']) {
-                const el = document.querySelector(sel);
-                if (el) {
-                    const h = Math.ceil(el.getBoundingClientRect().height);
-                    if (h > 0) return h;
-                }
+        // ── Posizione ──
+        // Dove l'ha messo il giocatore; altrimenti il primo punto che lascia liberi menu,
+        // pubblicità e barra pianeti (o quello che ne copre meno, se lo schermo è stretto).
+        const footerTop = () => {
+            for (const el of document.querySelectorAll(FOOTERS)) {
+                const r = el.getBoundingClientRect();
+                if (r.height > 0 && r.top > 0 && r.top < window.innerHeight) return r.top;
             }
-            return 22; // fallback tipico OGame
-        }
+            return window.innerHeight;
+        };
+        const autoPosition = (width) => {
+            const rects = [...document.querySelectorAll(KEEP_CLEAR)].map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+            const maxLeft = Math.max(0, window.innerWidth - width);
+            const lefts = [0, maxLeft, ...rects.flatMap(r => [r.right + 4, r.left - width - 4])].filter(x => x >= 0 && x <= maxLeft);
+            const tops = [0, ...rects.map(r => r.bottom + 4)].filter(y => y >= 0 && y < window.innerHeight * 0.4);
+            let best = { left: 0, top: 0, covered: Infinity };
+            for (const top of tops) for (const left of lefts) {
+                const bottom = footerTop();
+                const covered = rects.reduce((s, r) => s + Math.max(0, Math.min(r.right, left + width) - Math.max(r.left, left)) *
+                    Math.max(0, Math.min(r.bottom, bottom) - Math.max(r.top, top)), 0);
+                if (covered < best.covered) best = { left, top, covered };
+            }
+            return best;
+        };
+        const moveTo = (left, top) => {
+            const x = Math.max(0, Math.min(window.innerWidth - panel.offsetWidth, left));
+            const y = Math.max(0, Math.min(window.innerHeight - 120, top));
+            panel.style.left = `${Math.round(x)}px`;
+            panel.style.top = `${Math.round(y)}px`;
+            panel.style.maxHeight = `${Math.max(200, Math.floor(footerTop() - y))}px`;
+        };
+        const place = () => {
+            if (!panel.classList.contains('ov_open')) return;
+            const saved = GM_getValue(PANEL_POS_KEY, null);
+            const pos = saved && saved.left != null ? saved : autoPosition(panel.offsetWidth);
+            moveTo(pos.left, pos.top);
+        };
+        const savePosition = () => GM_setValue(PANEL_POS_KEY, { left: parseInt(panel.style.left) || 0, top: parseInt(panel.style.top) || 0 });
 
-        function applyPanelHeight(top) {
-            const fh  = ogameFooterHeight();
-            const avail = window.innerHeight - (top || 0) - fh;
-            panel.style.height = Math.max(200, avail) + 'px';
-        }
+        const setOpen = (open) => {
+            panel.classList.toggle('ov_open', open);
+            GM_setValue(PANEL_KEY, open);
+            byId('ov_menu_btn')?.setAttribute('aria-expanded', String(open));
+            place();
+        };
 
-        // Posizione: il pannello è docked a sinistra (left:0, top:0) per default.
-        // Se l'utente lo ha trascinato, ripristina la posizione salvata.
-        const savedPos = GM_getValue(PANEL_POS_KEY, null);
-        if (savedPos && savedPos.left != null) {
-            panel.style.left = savedPos.left + 'px';
-            panel.style.top  = savedPos.top  + 'px';
+        // ── Voce di menu ──
+        const menuTable = document.getElementById('menuTable');
+        const startOpen = !!GM_getValue(PANEL_KEY, false) && window.innerWidth >= NARROW;
+        if (menuTable) {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="menu_icon"><a id="ov_icon_btn" href="#" tabindex="-1" aria-hidden="true"><img src="${ICON}" alt="" width="26" height="26"><span id="ov_status_dot"></span></a></span>
+                <a class="menubutton" href="#" id="ov_menu_btn" role="button" aria-controls="ov_panel" aria-expanded="${startOpen}"><span class="textlabel">OValue</span></a>`;
+            menuTable.appendChild(li);
+            const toggle = (e) => {
+                e.preventDefault();
+                const open = !panel.classList.contains('ov_open');
+                setOpen(open);
+                if (open && e.detail === 0) byId('ov_close').focus();   // aperto da tastiera
+            };
+            byId('ov_menu_btn').addEventListener('click', toggle);
+            byId('ov_icon_btn').addEventListener('click', toggle);
         }
-        applyPanelHeight(parseInt(panel.style.top) || 0);
-        // Ricalcola se il footer OGame viene aggiunto dopo il caricamento
-        setTimeout(() => applyPanelHeight(parseInt(panel.style.top) || 0), 1500);
+        const close = () => { setOpen(false); byId('ov_menu_btn')?.focus(); };
+        byId('ov_close').addEventListener('click', close);
+        panel.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
-        // ── Drag & drop sull'header ──────────────────────────────────────────
-        let dragging = false, ox = 0, oy = 0;
-        const hdr = document.getElementById('ov_hdr');
-        hdr.addEventListener('mousedown', e => {
-            if (e.target.id === 'ov_close' || e.target.closest('a')) return;  // link: niente drag
-            dragging = true;
+        // ── Spostamento: mouse, tocco o frecce ──
+        const hdr = byId('ov_hdr');
+        let grab = null;
+        hdr.addEventListener('pointerdown', e => {
+            if (e.button !== 0 || e.target.closest('#ov_logo, #ov_close')) return;
             const r = panel.getBoundingClientRect();
-            ox = e.clientX - r.left;
-            oy = e.clientY - r.top;
+            grab = { x: e.clientX - r.left, y: e.clientY - r.top, moved: false };
+            hdr.setPointerCapture(e.pointerId);
+        });
+        hdr.addEventListener('pointermove', e => {
+            if (!grab) return;
+            grab.moved = true;
+            moveTo(e.clientX - grab.x, e.clientY - grab.y);
+        });
+        const drop = () => { if (grab?.moved) savePosition(); grab = null; };
+        hdr.addEventListener('pointerup', drop);
+        hdr.addEventListener('pointercancel', drop);
+        byId('ov_move').addEventListener('keydown', e => {
+            const step = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+            if (!step && e.key !== 'Home') return;
             e.preventDefault();
+            if (e.key === 'Home') { GM_deleteValue(PANEL_POS_KEY); place(); return; }
+            moveTo((parseInt(panel.style.left) || 0) + step[0], (parseInt(panel.style.top) || 0) + step[1]);
+            savePosition();
         });
-        document.addEventListener('mousemove', e => {
-            if (!dragging) return;
-            const nx = Math.max(0, Math.min(window.innerWidth  - panel.offsetWidth, e.clientX - ox));
-            const ny = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - oy));
-            panel.style.left = nx + 'px';
-            panel.style.top  = ny + 'px';
-            applyPanelHeight(ny);
-        });
-        document.addEventListener('mouseup', () => {
-            if (!dragging) return;
-            dragging = false;
-            GM_setValue(PANEL_POS_KEY, {
-                left: parseInt(panel.style.left) || 0,
-                top:  parseInt(panel.style.top)  || 0
-            });
+        window.addEventListener('resize', place);
+
+        // ── Comandi ──
+        // `toggle` non risale: si ascolta in cattura
+        panel.addEventListener('toggle', e => {
+            const id = e.target.dataset?.sec;
+            if (!id) return;
+            const state = GM_getValue(PANEL_COL_KEY, {});
+            if (state[id] === !e.target.open) return;
+            GM_setValue(PANEL_COL_KEY, { ...state, [id]: !e.target.open });
+        }, true);
+
+        byId('ov_sim').addEventListener('click', e => {
+            const pc = e.target.closest('button')?.dataset.pc;
+            if (!pc) return;
+            simClass = pc;
+            renderSimulator();
+            byId('ov_sim').querySelector(`[data-pc="${pc}"]`).focus();
         });
 
-        // ── Sezioni collassabili ─────────────────────────────────────────────
-        panel.querySelectorAll('.ov_sec').forEach(sec => {
-            const secId  = sec.dataset.sec;
-            const hdrEl  = sec.querySelector('.ov_sec_hdr');
-            const body   = sec.querySelector('.ov_body');
-            const toggle = sec.querySelector('.ov_sec_toggle');
-            hdrEl.addEventListener('click', e => {
-                if (e.target.tagName === 'A') return; // link cliccabile normalmente
-                const isNowCollapsed = body.classList.toggle('collapsed');
-                toggle.style.transform = isNowCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
-                const state = GM_getValue(PANEL_COL_KEY, {});
-                state[secId] = isNowCollapsed;
-                GM_setValue(PANEL_COL_KEY, state);
-            });
-        });
-
-        document.getElementById('ov_close').addEventListener('click', () => {
-            panel.classList.remove('ov_open');
-            GM_setValue(PANEL_KEY, false);
-        });
-
-        document.getElementById('ov_refresh').addEventListener('click', async () => {
-            const btn = document.getElementById('ov_refresh');
+        const note = (text) => { byId('ov_note').textContent = text; };
+        byId('ov_refresh').addEventListener('click', async () => {
+            const btn = byId('ov_refresh'), before = d.planetsFrom?.at;
             btn.disabled = true;
             btn.textContent = L.refreshing;
+            note('');
             try {
-                await collectEmpireFromAPI(true); // force=true bypassa throttle
+                await collectEmpireFromAPI(true); // 1 clic = 1 chiamata, senza limite dei 3 minuti
+                note(d.planetsFrom?.at !== before ? L.refreshOk : L.refreshKo);
             } finally {
                 btn.disabled = false;
                 btn.textContent = L.refresh;
             }
         });
 
-        document.getElementById('ov_export').addEventListener('click', () => {
+        byId('ov_export').addEventListener('click', () => {
             d.planets.forEach(p => {
                 if (p.id != null && d.planetLifeforms[p.id])
                     p.lifeform = d.planetLifeforms[p.id];
             });
             save();
-            const json = JSON.stringify(d, null, 2);
-            GM_setClipboard(json, 'text');
-            alert(L.exportOk);
+            GM_setClipboard(JSON.stringify(d, null, 2), 'text');
+            note(L.exportOk);
         });
 
-        document.getElementById('ov_reset').addEventListener('click', () => {
+        byId('ov_reset').addEventListener('click', () => {
             if (!confirm(L.resetConfirm(SERVER_KEY))) return;
             GM_deleteValue(STORAGE_KEY);
-            alert(L.resetDone);
             location.reload();
         });
 
         updatePanel();
+        if (startOpen) setOpen(true);
+        setTimeout(place, 1500);   // la pagina di OGame può spostarsi mentre finisce di caricarsi
     }
 
     setTimeout(injectUI, 500);

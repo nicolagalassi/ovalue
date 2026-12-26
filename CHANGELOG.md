@@ -3,6 +3,35 @@
 Tutte le modifiche degne di nota a questo progetto sono documentate qui.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## OValue Exporter — [5.0.0]
+
+### Aggiunto
+- **Stato della produzione in cima al pannello**: produzione reale di OGame, stima piena di
+  OValue, differenza al giorno e ora della lettura.
+- **Da sistemare**: le stesse cause del Production Core, in ordine di metallo perso, con
+  certezza e link alla pagina di OGame in cui intervenire.
+- **Cosa manca**: dati non letti o vecchi, perché servono e dove leggerli. Se il confronto con
+  OGame è possibile non viene chiesto di aprire i pianeti uno per uno.
+- Produzione per pianeta, stimata e confrontata con quella reale.
+- Logo di OValue e pulsante facoltativo per una donazione su Ko-fi.
+- Pannello spostabile anche con tocco e tastiera (frecce, Home per rimetterlo a posto, Esc
+  per chiuderlo).
+
+### Modificato
+- **Nuova grafica**, con colori, pulsanti ed etichette di OValue. Il pannello è largo 320 px e
+  si apre dove copre meno menu, pubblicità e barra dei pianeti.
+- **Formule, confronto e testi copiati dal sito da uno script** (`npm run exporter:sync`)
+  invece che a mano: un test fallisce se le due versioni si separano.
+- I dati letti stanno in riquadri richiudibili; il simulatore di classe resta disponibile.
+
+### Corretto
+- **Limite dei crawler del Collezionista con Geologo e bonus LF**: ora è quello del sito
+  (in un caso 1.240 invece di 1.274).
+- Una colonia nuova nella stessa posizione di un'altra risultava già letta.
+- Il pulsante "Aggiorna dati" ora dice se OGame non ha risposto.
+
+Nessuna chiamata in più e formato dei dati invariato: i dati della 4.x restano leggibili.
+
 ## OValue Exporter — [4.9.1]
 
 ### Aggiunto
@@ -299,6 +328,8 @@ Formato dei dati invariato: OValue legge anche quelli della 4.8.0.
 - **Conversione in litio riconosciuta**: OGame mostra la produzione al netto del metallo
   convertito, OValue al lordo. Prima lo scarto veniva attribuito al bonus LF. L'avviso ricorda di
   togliere la conversione dal metallo prima di aprire i pacchetti, che seguono la netta.
+- Un account con un solo pianeta senza miniera di metallo e la conversione attiva non viene più
+  scambiato per un account in modalità vacanza.
 - **Production Core aperto durante una sincronizzazione**: la pagina mostra subito i dati
   nuovi. Prima teneva i vecchi e poteva risalvarli sopra a quelli appena arrivati.
 

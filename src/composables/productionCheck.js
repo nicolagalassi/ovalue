@@ -2,16 +2,15 @@
 //
 // Confronta il calcolo con la produzione reale di accountInfo (production.gameCheck,
 // scritto da exporterImport.js) e cerca le cause che riproducono il numero di OGame.
-// Modulo puro: spiega soltanto, non cambia mai i dati del profilo.
+// Modulo puro: spiega soltanto, non cambia mai i dati del profilo. L'exporter ne riceve una
+// copia generata (npm run exporter:sync).
 //
 // Livelli di certezza di una causa:
 //   read → il gioco l'ha detto (pagina aperta, accountInfo, o modifica fatta in OValue)
 //   num  → dedotta: con questa correzione i conti tornano
 //   unk  → compatibile col numero, ma il numero da solo non basta a stabilirla
-import { useOgameFormulas } from './useOgameFormulas';
+import { calcPlanetMetalProduction, calcLFResearchBonus } from './productionFormulas';
 import { METAL_BOOSTER_PCTS, RES_AMP_PCTS } from '../data/ogame_db';
-
-const { calcPlanetMetalProduction, calcLFResearchBonus } = useOgameFormulas();
 
 // Il calcolo riproduce OGame al metallo (tests/production.test.js), quindi lo scarto sano è
 // il solo arrotondamento. La causa più piccola, 1 livello di Plasma, sposta oltre lo 0,1%
@@ -216,7 +215,7 @@ export const explainGame = (check) => {
             };
             const spending = win.list.filter(x => x.spent > 0);
             if (spending.length) result.lithium = {
-                names: spending.map(x => x.p.name), all: spending.length === rows.length,
+                i: spending[0].i, names: spending.map(x => x.p.name), all: spending.length === rows.length,
                 level: spending.every(x => x.page?.lithiumMetal != null) ? 'read' : 'num',
                 daily: spending.reduce((s, x) => s + x.spent * 24, 0)
             };
@@ -232,7 +231,7 @@ export const explainGame = (check) => {
     const isStopped = (r) => (parseInt(r.p.metal) || 0) > 0 && r.real <= r.nat * 1.001 + 1;
     const stopped = rows.filter(isStopped);
     result.stopped = stopped.map(r => ({ i: r.i, name: r.p.name, daily: (r.calc - r.real) * 24 }));
-    result.allStopped = stopped.length === rows.length;
+    result.allStopped = rows.length > 0 && stopped.length === rows.length;
     rows = rows.filter(r => !isStopped(r));
     if (!rows.length || rows.every(r => near(r.calc, r.real, ALERT_TOL))) return result;
 
@@ -266,52 +265,10 @@ export const explainGame = (check) => {
     return result;
 };
 
-// ── Modifiche fatte in OValue rispetto ai dati letti dal gioco ─────────────
-const SETTING_FIELDS = ['playerClass', 'allyClass', 'geologist', 'staff', 'plasma', 'ecoSpeed', 'rocktalEnhancement', 'lfBonus'];
-const PLANET_FIELDS = ['metal', 'crystal', 'deuterium', 'pos', 'item', 'itemCustom', 'lifeform', 'magma', 'human', 'crawlers', 'overload'];
-const LF_FIELDS = ['lifeformLevel', 'lfResearch', 'lfActive', 'lfBuildings'];
-
-const hourly = (settings, planets) => {
+export const hourly = (settings, planets) => {
     const lf = calcLFResearchBonus(planets, settings);
     return planets.reduce((s, p) => s + calcPlanetMetalProduction(p, settings, lf).total, 0);
 };
-// Oggetti {id: livello}: 0, false e assente sono la stessa cosa
-const sameMap = (x = {}, y = {}) => [...new Set([...Object.keys(x || {}), ...Object.keys(y || {})])]
-    .every(k => Number(x?.[k] || 0) === Number(y?.[k] || 0));
-const sameValue = (f, x, y) => typeof (x ?? y) === 'object' && (x ?? y) !== null ? sameMap(x, y)
-    : f === 'lifeform' || f === 'playerClass' || f === 'allyClass' ? x === y : Number(x || 0) === Number(y || 0);
-
-export const listEdits = (check, settings, planets) => {
-    if (!check) return [];
-    const now = hourly(settings, planets);
-    const out = [];
-    const add = (key, s, pl, extra) => {
-        const daily = (now - hourly(s, pl)) * 24;
-        if (Math.abs(daily) >= 24) out.push({ key, daily, ...extra });
-    };
-    for (const f of SETTING_FIELDS) {
-        const lfEdit = f === 'lfBonus' && !!settings.lfBonusManual;
-        if (sameValue(f, settings[f], check.settings[f]) && !lfEdit) continue;
-        add(f, { ...settings, [f]: check.settings[f], ...(f === 'lfBonus' ? { lfBonusManual: false } : {}) }, planets,
-            { a: settings[f], b: lfEdit ? null : check.settings[f] });
-    }
-    const game = new Map(check.planets.map(c => [String(c.data.gid), c.data]));
-    const linked = planets.map(p => (p.gid != null && game.get(String(p.gid))) || null);
-    for (const f of [...PLANET_FIELDS, 'lf']) {
-        const fields = f === 'lf' ? LF_FIELDS : [f];
-        const hit = planets.map((p, i) => i).filter(i => linked[i] && fields.some(k => !sameValue(k, planets[i][k], linked[i][k])));
-        if (!hit.length) continue;
-        const reverted = planets.map((p, i) => hit.includes(i) ? { ...p, ...Object.fromEntries(fields.map(k => [k, linked[i][k]])) } : p);
-        add(f, settings, reverted, { count: hit.length, name: planets[hit[0]].name, a: f === 'lf' ? null : planets[hit[0]][f], b: f === 'lf' ? null : linked[hit[0]][f] });
-    }
-    const extra = planets.filter((p, i) => !linked[i]);
-    if (extra.length) add('added', settings, planets.filter((p, i) => linked[i]), { count: extra.length });
-    const have = new Set(planets.map(p => String(p.gid)));
-    const missing = check.planets.map(c => c.data).filter(p => !have.has(String(p.gid)));
-    if (missing.length) add('removed', settings, [...planets, ...missing], { count: missing.length });
-    return out;
-};
-
 // Totali del giorno. Se manca la produzione reale di qualche pianeta il confronto dei
 // totali non avrebbe senso: `real` resta null.
 export const gameTotals = (check) => {

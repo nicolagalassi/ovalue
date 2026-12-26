@@ -1,8 +1,9 @@
 // Conversione dei dati dell'OValue Exporter nel modello `production` di un profilo.
 // Modulo puro (niente Vue, niente localStorage): lo usano sia l'import automatico
-// dall'exporter sia l'import manuale, e i test lo usano sugli export reali.
+// dall'exporter sia l'import manuale, i test sugli export reali e, in copia generata, il
+// pannello dell'exporter (npm run exporter:sync).
 
-import { useOgameFormulas } from './useOgameFormulas';
+import { calcPlanetMetalProduction, calcLFResearchBonus } from './productionFormulas';
 
 const LF_MAP = { 'Humans': 'humans', 'Rocktal': 'rocktal', 'Mechas': 'mecha', 'Kaelesh': 'kaelesh' };
 const LF_NUMBER = { humans: 1, rocktal: 2, mecha: 3, kaelesh: 4 };
@@ -17,9 +18,8 @@ const CLASS_MAP = {
 };
 
 // Produzione giornaliera di metallo (arrotondata come OGame: solo il giornaliero).
-const calcDailyProduction = (settings, planets) => {
+export const calcDailyProduction = (settings, planets) => {
     if (!Array.isArray(planets) || planets.length === 0) return 0;
-    const { calcLFResearchBonus, calcPlanetMetalProduction } = useOgameFormulas();
     // Bonus globale: somma di tutti i pianeti, applicato ugualmente a ciascuno
     const lfResearchPct = calcLFResearchBonus(planets, settings);
     let hourly = 0;

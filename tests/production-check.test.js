@@ -5,7 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { useOgameFormulas } from '../src/composables/useOgameFormulas';
-import { explainGame, listEdits, gameTotals } from '../src/composables/productionCheck';
+import { explainGame, gameTotals } from '../src/composables/productionCheck';
+import { listEdits } from '../src/composables/productionEdits';
 import { applyExportToProduction } from '../src/composables/exporterImport';
 import { profileFromFixture, userscriptPath } from './helpers';
 
@@ -251,6 +252,13 @@ describe('conversione in litio', () => {
         const withScanner = explainGame(makeCheck({ settings, planets }, real, { 0: { scanner: 40 }, 1: { scanner: 40 }, 2: { scanner: 40 } }));
         expect(withScanner.account.options.map(o => o.key)).toContain('lithium');
     });
+    it('unico pianeta senza miniera di metallo: è la conversione, non la modalità vacanza', () => {
+        const p = planet(1, { metal: 0, crawlers: 0 }), lf = calcLFResearchBonus([p], settings);
+        const real = calcPlanetMetalProduction(p, settings, lf).total - 740366.7;
+        const res = explainGame(makeCheck({ settings, planets: [p] }, [real], { 0: { page: PAGE, scanner: 40 } }));
+        expect(res.allStopped).toBe(false);
+        expect(res.lithium.daily).toBeCloseTo(740366.7 * 24, 0);
+    });
     it('1.000 account: scanner diversi, catalizzatore, ricerche LF non attive e un pianeta con poca energia', () => {
         let ok = 0, n = 0;
         for (let k = 0; k < 1000; k++) {
@@ -364,25 +372,5 @@ describe('exporter: energia e percentuale miniera dal DOM', () => {
         const x = load({ 'productionFactor[1]': { value: '90' }, factorkey: { textContent: 'Production factor: 48%' } });
         x.api.collectMineFactor(7);
         expect(x.d.pageCheck[7]).toMatchObject({ minePct: 90, energyPct: 48 });
-    });
-});
-
-describe('sito ed exporter su 10.000 account', () => {
-    it('stessa produzione, tranne il tetto crawler del Collezionista con bonus LF', () => {
-        const { planetHourlyMetal, lfResearchPercent } = new Function('d', `${slice('// ── PRODUCTION CORE', '// ── STATO')}; return { planetHourlyMetal, lfResearchPercent };`)({});
-        let cap = 0, planets = 0; const other = []; let sample = null;
-        for (let k = 0; k < 10000; k++) {
-            const a = makeAccount(rng(k + 100000));
-            const lfA = calcLFResearchBonus(a.planets, a.settings), lfB = lfResearchPercent(a.planets);
-            a.planets.forEach(p => {
-                planets++;
-                const c = calcPlanetMetalProduction(p, a.settings, lfA), e = planetHourlyMetal(p, a.settings, lfB);
-                if (Math.abs(c.total - e) < 1) return;
-                if (a.settings.playerClass === 'collector' && a.settings.geologist && lfA.collectorBonus > 0 && c.isCrawCapReached) { cap++; sample ||= { p, sito: c.total, exporter: e, coll: lfA.collectorBonus, max: c.maxCraw }; }
-                else other.push(k);
-            });
-        }
-        report('Sito / exporter', [{ planets, cap, other: other.length, sito: sample?.sito, exporter: sample?.exporter, coll: sample?.coll, crawler: sample?.p.crawlers, max: sample?.max }]);
-        expect(other).toEqual([]);
     });
 });

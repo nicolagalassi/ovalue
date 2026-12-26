@@ -13,7 +13,7 @@ const code = files('src').map(f => readFileSync(f, 'utf8')).join('\n');
 
 // Chiavi composte a runtime (es. t('opt_' + specie)): si dichiarano qui
 const COMPOSED = [
-    /^strategy_(stop|contrib|step)_/, /^diag_outcome_/, /^contact_type_/, /^shop_event_/,
+    /^strategy_(stop|contrib|step)_/, /^diag_outcome_/, /^contact_type_/, /^shop_event_/, /^chk_lv_/,
     /^tier_(platinum|gold|silver|bronze)$/, /^opt_(humans|rocktal|mecha|kaelesh|collector|general|none)$/
 ];
 

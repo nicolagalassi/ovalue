@@ -1,6 +1,7 @@
-// Eventi shop a percentuale: sconto item 10/15/20% e cashback 15/20/25%.
+// Eventi shop a percentuale: sconto item 10/15/20% e cashback 15/20/25/30%.
 import { describe, it, expect } from 'vitest';
-import { getEventDiscountFactor, getBestDiscountFactor, cashbackRate, normalizeEventId, eventLabel } from '../src/data/shopDiscounts';
+import { SHOP_ITEMS } from '../src/data/ogame_db';
+import { getEventDiscountFactor, getBestDiscountFactor, cashbackRate, normalizeEventId, eventLabel, CASHBACK_PCTS } from '../src/data/shopDiscounts';
 
 describe('eventi shop a percentuale', () => {
     it('sconto item: 10/15/20% sugli item idonei, niente sugli esclusi', () => {
@@ -17,9 +18,11 @@ describe('eventi shop a percentuale', () => {
         expect(cashbackRate('cashback')).toBe(0.2);
     });
 
-    it('cashback 15/20/25% e nessuno sugli altri eventi', () => {
+    it('cashback 15/20/25/30% e nessuno sugli altri eventi', () => {
         expect(cashbackRate('cashback_15')).toBe(0.15);
         expect(cashbackRate('cashback_25')).toBe(0.25);
+        expect(cashbackRate('cashback_30')).toBe(0.3);
+        expect(CASHBACK_PCTS).toEqual([15, 20, 25, 30]);
         expect(cashbackRate('discount_20')).toBe(0);
         expect(cashbackRate('none')).toBe(0);
     });
@@ -30,6 +33,14 @@ describe('eventi shop a percentuale', () => {
             expect(getBestDiscountFactor('booster_metal', tier, '7d')).toBe(0.8);
         }
         expect(getBestDiscountFactor('res_amp_20', 'none', '30d')).toBe(0.8);
+    });
+
+    it('cashback esatto su ogni prezzo dello Shop, senza MO perse nei decimali', () => {
+        const prices = Object.values(SHOP_ITEMS.items).flatMap(i => Object.values(i.costs || {}).flatMap(c => Object.values(c))).filter(Number.isInteger);
+        expect(prices.length).toBeGreaterThan(100);
+        for (const pct of CASHBACK_PCTS) for (const mo of prices) {
+            expect(Math.floor(mo * cashbackRate(`cashback_${pct}`)), `${mo} al ${pct}%`).toBe(Number(BigInt(mo) * BigInt(pct) / 100n));
+        }
     });
 
     it('con il cashback il prezzo resta pieno', () => {

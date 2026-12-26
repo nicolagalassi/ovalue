@@ -1,6 +1,6 @@
 <script setup>
 import PageHead from '../components/PageHead.vue';
-import { ref, reactive, computed, watch } from 'vue';
+import { ref, reactive, computed, watch, defineAsyncComponent } from 'vue';
 import { useLanguage } from '../composables/useLanguage';
 import { useOgameFormulas } from '../composables/useOgameFormulas';
 import { formatPct } from '../composables/numberFormat';
@@ -10,6 +10,9 @@ import { useOverlay } from '../composables/useOverlay';
 import { METAL_BOOSTER_PCTS, RES_AMP_PCTS, LF_PRODUCTION_RESEARCH, LF_BOOST_BUILDING_LIST } from '../data/ogame_db';
 import PlanetCard from '../components/PlanetCard.vue';
 import NumStepper from '../components/NumStepper.vue';
+
+// Solo con dati dell'exporter: chi compila a mano non lo scarica
+const ProductionCheck = defineAsyncComponent(() => import('../components/ProductionCheck.vue'));
 
 const { t } = useLanguage();
 const { show: showToast } = useToast();
@@ -67,8 +70,9 @@ const showAllLfResearch = ref(false);
 // "Modifica pianeta" apre/chiude tutte le card insieme
 const editAllPlanets = ref(false);
 
-// Sync with active profile
-watch(activeProfile, (newP) => {
+// Sync with active profile. Anche lastSync: un import a pagina aperta sostituisce i dati
+// dentro lo stesso profilo, e senza rileggerli la pagina terrebbe (e risalverebbe) i vecchi.
+watch([activeProfile, () => activeProfile.value?.lastSync], ([newP]) => {
     if (newP && newP.production) {
         // lfBonusManual manca nei profili che non l'hanno mai usato: va azzerato
         Object.assign(settings, { lfBonusManual: false }, JSON.parse(JSON.stringify(newP.production.settings)));
@@ -94,6 +98,14 @@ watch([settings, planets], () => {
     }, 400);
 }, { deep: true });
 
+// Rimette impostazioni e pianeti come letti dal gioco (scarta le modifiche fatte qui)
+const restoreFromGame = () => {
+    const check = activeProfile.value?.production?.gameCheck;
+    if (!check) return;
+    Object.assign(settings, check.settings, { lfBonusManual: false });
+    planets.value = check.planets.map(c => ({ ...JSON.parse(JSON.stringify(c.data)), id: crypto.randomUUID() }));
+};
+
 const createPlanet = () => ({
     id: crypto.randomUUID(),
     name: '',
@@ -113,6 +125,7 @@ const addPlanet = () => { planets.value.push(createPlanet()); };
 const clonePlanet = (index) => {
     const clone = JSON.parse(JSON.stringify(planets.value[index]));
     clone.id = crypto.randomUUID();
+    delete clone.gid;   // la copia non è un pianeta di OGame
     planets.value.splice(index + 1, 0, clone);
 };
 const removePlanet = (index) => { planets.value.splice(index, 1); };
@@ -221,6 +234,9 @@ const collBreakdown = computed(() => {
 <template>
   <div class="w-full min-w-0 max-w-7xl mx-auto px-4 md:px-6 pt-6 pb-8">
     <PageHead tool="metal" :title="t('metal_calc_title')" :sub="t('card_metal_desc')" />
+
+    <ProductionCheck v-if="activeProfile?.production?.gameCheck" :check="activeProfile.production.gameCheck" :settings="settings" :planets="planets"
+                     :daily="totals.daily" @restore="restoreFromGame" />
 
     <!-- ── IMPOSTAZIONI GLOBALI ──────────────────────────────────────── -->
     <div class="ov-panel p-5 mb-4" style="--tc:#38bdf8">

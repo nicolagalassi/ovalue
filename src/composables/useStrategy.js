@@ -553,7 +553,8 @@ export const buildInitialState = (profile, lfChoiceOverrides = []) => {
     if (!profile) return null;
     const prod = profile.production || {};
     const pack = profile.packExchange?.settings || {};
-    const planets = JSON.parse(JSON.stringify(prod.planets || []));
+    // gid serve solo al confronto con OGame: fuori dall'impronta del piano salvato
+    const planets = JSON.parse(JSON.stringify(prod.planets || [])).map(({ gid, ...p }) => p);
     const lfChoice = planets.map((_, i) => lfChoiceOverrides[i] || 'inherit');
 
     return {

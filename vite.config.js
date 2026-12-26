@@ -56,11 +56,18 @@ export default defineConfig({
         // Tutto il codice funziona offline dalla prima visita. Le immagini degli oggetti
         // si salvano man mano che si vedono: non rallentano il primo accesso.
         globPatterns: ['assets/*.{js,css}', 'shell.html', 'logo.webp', 'favicon.png'],
+        // Il confronto con OGame serve solo a chi sincronizza: si salva alla prima apertura
+        globIgnores: ['**/ProductionCheck-*'],
         // Chi ha già il service worker ha anche un profilo: le pagine le disegna l'app a
         // partire da shell.html, senza tenere in cache l'HTML pronto di ogni rotta.
         navigateFallback: '/shell.html',
         navigateFallbackDenylist: [/\.\w+$/],
         runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/ProductionCheck-'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ovalue-check', expiration: { maxEntries: 4 } }
+          },
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/Immagini'),
             handler: 'StaleWhileRevalidate',

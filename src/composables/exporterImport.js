@@ -53,6 +53,7 @@ const planetsFromExport = (raw) => raw.planets.map(p => {
         ? { ...p.lfResearch, ...perPlanetResearches }
         : (p.lfResearch ?? {});
     return {
+        gid: p.id ?? null,   // id del pianeta in OGame, per il confronto con la produzione reale
         name: p.name ?? '',
         pos: p.pos ?? 8,
         metal: p.metal ?? 0,
@@ -71,6 +72,33 @@ const planetsFromExport = (raw) => raw.planets.map(p => {
         lfActive
     };
 });
+
+// Produzione reale di OGame accanto ai dati della stessa lettura: è ciò che serve a
+// productionCheck.js per spiegare le differenze. null se l'exporter non la manda.
+const gameCheckFromExport = (raw, production) => {
+    const real = raw.realMetal;
+    if (!real || !Object.keys(real).length || !Array.isArray(raw.planets) || !raw.planets.length) return null;
+    const at = Number(raw.realAt) || Number(raw._lastEmpireAPIFetch) || null;
+    // Pianeti riletti dal DOM, o livelli cambiati dopo la produzione: momenti diversi
+    const source = raw.planetsFrom?.source;
+    const comparable = !(source === 'dom' || source === 'mixed') && !(at && Number(raw.levelsChangedAt) > at);
+    return {
+        at, comparable,
+        settings: { ...production.settings },
+        planets: production.planets.map((p, i) => {
+            const id = raw.planets[i].id;
+            const lifeform = LF_MAP[raw.realLifeforms?.[id]] || null;
+            return {
+                data: JSON.parse(JSON.stringify(p)),
+                real: real[id] != null ? Number(real[id]) : null,
+                lifeform,
+                lifeformLevel: lifeform ? (raw.lfLevels?.[String(LF_NUMBER[lifeform])] || 0) : 0,
+                ampUnknown: !!raw.planets[i].ampUnknown,
+                page: raw.pageCheck?.[id] || null
+            };
+        })
+    };
+};
 
 // Applica un export a `production` (settings + pianeti + daily). Muta e restituisce production.
 export const applyExportToProduction = (production, raw) => {
@@ -109,5 +137,7 @@ export const applyExportToProduction = (production, raw) => {
         production.planets = planetsFromExport(raw);
     }
     production.daily = calcDailyProduction(s, production.planets);
+    const check = gameCheckFromExport(raw, production);
+    if (check) production.gameCheck = check; else delete production.gameCheck;
     return production;
 };

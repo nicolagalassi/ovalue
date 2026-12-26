@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OValue Exporter
 // @namespace    https://greasyfork.org/it/users/1546037-nicolagalassi
-// @version      4.8.1
+// @version      4.9.0
 // @description  Raccoglie i dati dell'impero, li sincronizza con OValue e mostra la produzione di metallo 24h con simulatore di classe (Production Core)
 // @author       OValue
 // @license      MIT
@@ -707,10 +707,61 @@
         return Number.isFinite(n) ? n : null;
     }
 
+    // ── ENERGIA E PERCENTUALE MINIERA ────────────────────────────────────────
+    // Spiegano perché OGame produce meno del calcolo. accountInfo non le espone: si leggono
+    // dal DOM delle pagine che il giocatore apre (nessun fetch, nessun cp=).
+    const numbersIn = (html) => (String(html || '').replace(/<[^>]*>/g, ' ')
+        .match(/[-+]?\d[\d.,'\u00a0\u202f]*/g) || []).map(n => parseInt(n.replace(/[^\d-]/g, ''), 10));
+
+    // Barra risorse in alto: saldo e, dal tooltip, prodotta/consumata del pianeta attivo.
+    function readEnergyBar() {
+        const el = document.querySelector('#resources_energy');
+        const raw = el && el.getAttribute('data-raw');
+        const balance = raw == null || raw === '' ? NaN : Math.round(Number(raw));
+        if (!Number.isFinite(balance)) return null;
+        const box = document.querySelector('#energy_box');
+        const tip = box ? (box.getAttribute('data-tooltip-title') || box.getAttribute('title') || '') : '';
+        const [avail, made, used] = numbersIn(tip.split('|').pop());
+        // I tre numeri valgono solo se tornano fra loro (saldo = prodotta - consumata)
+        const ok = used && avail === balance && Math.abs(made - Math.abs(used) - balance) <= 1;
+        return { balance, ratio: ok ? Math.max(0, Math.min(1, made / Math.abs(used))) : null };
+    }
+
+    function collectEnergy() {
+        if (getPlanetType() === 'moon') return;
+        const planetId = getPlanetId();
+        const energy = planetId == null ? null : readEnergyBar();
+        if (!energy) return;
+        d.pageCheck = d.pageCheck || {};
+        const old = d.pageCheck[planetId];
+        // Si salva solo se cambia qualcosa di utile: un salvataggio avvisa anche OValue
+        const same = old && old.balance != null &&
+            (energy.balance >= 0 ? old.balance >= 0 : old.balance === energy.balance && old.ratio === energy.ratio);
+        if (same) return;
+        d.pageCheck[planetId] = { ...old, ...energy, energyAt: Date.now() };
+        save();
+    }
+
+    function collectMineFactor(planetId) {
+        const sel = document.querySelector('select[name="productionFactor[1]"], select[name="last1"], [data-ipi-hint="ipiResourcesetting1"] select');
+        const minePct = sel ? parseInt(sel.value || (sel.querySelector('option[selected]') || {}).value) : NaN;
+        const m = (document.querySelector('.factorkey')?.textContent || '').match(/(\d+)\s*%/);
+        if (!Number.isFinite(minePct) && !m) return;
+        d.pageCheck = d.pageCheck || {};
+        d.pageCheck[planetId] = {
+            ...d.pageCheck[planetId],
+            ...(Number.isFinite(minePct) ? { minePct } : {}),
+            ...(m ? { energyPct: parseInt(m[1]) } : {}),
+            pageAt: Date.now()
+        };
+        save();
+    }
+
     function collectResourceSettings() {
         if (getPlanetType() === 'moon') return;    // le lune non hanno crawler
         const planetId = getPlanetId();
         if (planetId == null) return;
+        collectMineFactor(planetId);
         const factor = detectCrawlerFactor();
         if (factor === null) return;               // non rilevato → non sovrascrivere
         d.crawlerFactorByPlanet = d.crawlerFactorByPlanet || {};
@@ -769,6 +820,7 @@
         }
         if (d.planetLifeforms[planetId] !== detected) {
             d.planetLifeforms[planetId] = detected;
+            d.levelsChangedAt = Date.now();
             save();
             updatePanel();
         }
@@ -1158,9 +1210,15 @@
         // crawler (inferOverloadFromProduction), che non è nei dati di accountInfo.
         if (acc.planets) {
             d.realMetal = {};
+            d.realLifeforms = {};
+            d.realAt = Date.now();
             for (const [pid, p] of Object.entries(acc.planets)) {
-                const m = Number(p && p.production && p.production.metal);
-                if (m > 0) d.realMetal[pid] = m;
+                // Lo zero è un dato (produzione ferma), il campo assente no
+                const m = p && p.production && p.production.metal;
+                if (m != null && Number(m) >= 0) d.realMetal[pid] = Number(m);
+                // Specie secondo accountInfo: solo confronto, non sostituisce quella letta dal DOM
+                const lf = p && LF_NUM_MAP[String((p.selectedSpeciesId || 0) - 700)];
+                if (lf) d.realLifeforms[pid] = lf;
             }
         }
 
@@ -1627,6 +1685,9 @@
         });
 
         if (Object.keys(researches).length === 0) return;
+        // Livelli più nuovi della produzione reale: OValue non deve confrontarli fra loro
+        if (Object.keys({ ...d.planetResearches[String(planetId)], ...researches })
+            .some(k => d.planetResearches[String(planetId)]?.[k] !== researches[k])) d.levelsChangedAt = Date.now();
         d.planetResearches[String(planetId)] = researches;
 
         // Aggiorna anche d.planets se questo pianeta è già stato letto dall'impero
@@ -1658,6 +1719,7 @@
     const component = params.get('component') || '';
 
     collectUniverseInfo();
+    if (page === 'ingame') setTimeout(collectEnergy, 1000);
 
     if (page === 'ingame' && component === 'overview') {
         setTimeout(collectOverview, 1000);

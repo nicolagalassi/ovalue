@@ -127,7 +127,7 @@ const buildExporterSnapshot = (raw, production) => {
 
     const planets = (Array.isArray(raw.planets) ? raw.planets : []).map((p, i) => {
         const pp = appPlanets[i] || null;
-        const real = Number(raw.realMetal?.[p.id]) || null;
+        const real = raw.realMetal?.[p.id] ?? null;   // 0 = produzione ferma
         return {
             id: p.id ?? null, pos: p.pos ?? null, lf: pp?.lifeform ?? p.lifeform ?? null,
             metal: p.metal ?? 0, crystal: p.crystal ?? 0, deuterium: p.deuterium ?? 0,
@@ -137,7 +137,7 @@ const buildExporterSnapshot = (raw, production) => {
             lfBuildings: p.lfBuildings || {},
             lfActive: pp ? activeOf(pp) : {},
             calcH: pp ? Math.round(calcPlanetMetalProduction(pp, settings, lfPct).total) : null,
-            realH: real ? Math.round(real) : null,
+            realH: real != null ? Math.round(Number(real)) : null,
             overloadCheck: raw.overloadCheck?.[p.id] || null,
             buffs: (raw.buffNames?.[p.id] || []).map(b => ({ name: b.name || '', uuid: b.uuid || null })),
             empireDiff: raw.empireDomCheck?.planets?.[p.id] || null

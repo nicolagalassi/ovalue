@@ -36,7 +36,7 @@ export const getPlatinumEventFactor = (itemKey, tier) => {
 // Eventi a percentuale variabile: un id per percentuale ('discount_10',
 // 'cashback_25'…). Gli id storici senza percentuale restano validi.
 export const ITEM_DISCOUNT_PCTS = [10, 15, 20];
-export const CASHBACK_PCTS = [15, 20, 25];
+export const CASHBACK_PCTS = [15, 20, 25, 30];
 const LEGACY_EVENT_IDS = { discount: 'discount_15', cashback: 'cashback_20' };
 export const normalizeEventId = (eventId) => LEGACY_EVENT_IDS[eventId] || eventId || 'none';
 

@@ -3,6 +3,19 @@
 Tutte le modifiche degne di nota a questo progetto sono documentate qui.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## OValue Exporter — [4.9.0]
+
+### Aggiunto
+- **Dati per spiegare le differenze di produzione** (nessuna chiamata in più):
+  - produzione reale anche quando è zero, con il momento della lettura e la specie
+    dichiarata da accountInfo (`realMetal`, `realAt`, `realLifeforms`);
+  - saldo e rendimento energetico del pianeta attivo, dalla barra risorse delle pagine
+    aperte dal giocatore (`pageCheck`);
+  - percentuale della miniera di metallo e fattore di produzione, dalla pagina
+    Impostazioni risorse.
+
+Le formule e i valori già esportati non cambiano: OValue legge anche i dati della 4.8.1.
+
 ## OValue Exporter — [4.8.1]
 
 ### Corretto
@@ -266,6 +279,18 @@ Formato dei dati invariato: OValue legge anche quelli della 4.8.0.
   riferimento ad `AGENTS.md`.
 
 ## App OValue
+
+### Confronto con OGame
+- **Production Core: avviso quando la produzione differisce da quella di OGame**, con la
+  causa (energia, percentuale della miniera, produzione ferma, amplificatori, crawler,
+  classe, ufficiali, Plasma, bonus e specie LF, modifiche fatte in OValue), quanto metallo
+  vale al giorno e il grado di certezza. Se più cause danno lo stesso numero, sono elencate
+  tutte. L'avviso non modifica i dati.
+- **Production Core aperto durante una sincronizzazione**: la pagina mostra subito i dati
+  nuovi. Prima teneva i vecchi e poteva risalvarli sopra a quelli appena arrivati.
+
+### Cashback
+- **Shopping List: evento Cashback al 30%**, oltre a 15, 20 e 25%.
 
 ### Bonus MO
 - **Nuovi bonus evento MO: +70%, +140% e +150%**, in Pack Exchange, Production Planner e

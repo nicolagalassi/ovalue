@@ -1,6 +1,6 @@
 // Controlli sulla build vera (in una cartella temporanea): peso, SEO, pagine e service worker.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { build } from 'vite';
+import { execFileSync } from 'child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'fs';
 import { gzipSync } from 'zlib';
 import { tmpdir } from 'os';
@@ -13,14 +13,14 @@ let out;
 const file = (f) => readFileSync(join(out, f), 'utf8');
 const attr = (html, re) => (html.match(re) || [])[1];
 
-beforeAll(async () => {
+// Processo a parte, come `npm run build`: dentro Vitest i componenti Vue vengono compilati
+// in modo diverso e il peso misurato non è quello pubblicato.
+beforeAll(() => {
     out = mkdtempSync(join(tmpdir(), 'ovalue-build-'));
-    const env = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
-    try {
-        await build({ root, mode: 'production', logLevel: 'silent', build: { outDir: out, emptyOutDir: true } });
-    } finally { process.env.NODE_ENV = env; }
-});
+    const { VITEST, ...env } = process.env;
+    execFileSync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'],
+        { cwd: root, env: { ...env, NODE_ENV: 'production' } });
+}, 120000);
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 describe('peso', () => {

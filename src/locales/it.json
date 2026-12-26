@@ -820,7 +820,7 @@
     "chk_compare": "{k}: {a} in OValue, {b} in OGame",
     "chk_energy": "Energia insufficiente: resa delle miniere {p}%. Serve più energia.",
     "chk_mine": "Percentuale della miniera di metallo abbassata nelle Impostazioni risorse: {p}%.",
-    "chk_slow": "Resa della miniera {p}%: di solito è energia negativa o una percentuale abbassata. Per saperlo con certezza apri le Impostazioni risorse di questo pianeta con l'Exporter attivo.",
+    "chk_slow": "Resa della miniera {p}%: può essere energia negativa, una percentuale abbassata o la conversione in litio. Per saperlo con certezza apri le Impostazioni risorse di questo pianeta con l'Exporter attivo.",
     "chk_other": "Resa della miniera {p}%, ma l'energia era sufficiente: controlla la percentuale della miniera e gli item attivi.",
     "chk_amp_unknown": "Amplificatore di risorse attivo che l'Exporter non riconosce: dai conti risulta {p}%.",
     "chk_crawler_cap": "Crawler oltre il limite: OGame ne fa lavorare più di quanti ne conta OValue.",
@@ -841,5 +841,9 @@
     "chk_no_total": "Per alcuni pianeti OGame non ha dato la produzione: il totale non è confrontabile.",
     "chk_details": "Dettaglio",
     "chk_yes": "sì",
-    "chk_no": "no"
+    "chk_no": "no",
+    "chk_title_lithium": "Produzione corretta: parte del metallo diventa litio",
+    "chk_lithium": "Conversione in litio: lo Scanner di anomalie consuma questo metallo dopo la produzione. Il Pacchetto Metallo segue la produzione netta: prima di aprire i pacchetti, in OGame togli la conversione dal metallo.",
+    "chk_lithium_maybe": "Forse conversione del metallo in litio: apri in OGame le Impostazioni risorse di un pianeta con l'Exporter attivo per saperlo con certezza.",
+    "chk_lf_inactive": "Di solito alcune ricerche LF selezionate non sono ancora attive, per esempio per la popolazione bassa."
 }

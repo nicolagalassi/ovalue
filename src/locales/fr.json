@@ -820,7 +820,7 @@
     "chk_compare": "{k} : {a} dans OValue, {b} dans OGame",
     "chk_energy": "Énergie insuffisante : les mines tournent à {p}%. Il faut plus d'énergie.",
     "chk_mine": "Mine de métal réglée à {p}% dans les Paramètres de ressources.",
-    "chk_slow": "La mine produit à {p}% : souvent énergie négative ou pourcentage réduit. Ouvrez les Paramètres de ressources de cette planète avec l'Exporter actif pour en être sûr.",
+    "chk_slow": "La mine produit à {p}% : cela peut être une énergie négative, un pourcentage réduit ou la conversion en lithium. Ouvrez les Paramètres de ressources de cette planète avec l'Exporter actif pour en être sûr.",
     "chk_other": "La mine produit à {p}%, mais l'énergie suffisait : vérifiez le pourcentage de la mine et les items actifs.",
     "chk_amp_unknown": "Amplificateur de ressources actif non reconnu par l'Exporter : d'après les calculs, {p}%.",
     "chk_crawler_cap": "Crawlers au-delà de la limite : OGame en fait travailler plus qu'OValue n'en compte.",
@@ -841,5 +841,9 @@
     "chk_no_total": "OGame n'a pas fourni la production de certaines planètes : le total n'est pas comparable.",
     "chk_details": "Détails",
     "chk_yes": "oui",
-    "chk_no": "non"
+    "chk_no": "non",
+    "chk_title_lithium": "Production correcte : une partie du métal devient du lithium",
+    "chk_lithium": "Conversion en lithium : le Scanner d'anomalies consomme ce métal après la production. Le Paquet de métal suit la production nette : avant d'ouvrir des paquets, arrêtez la conversion du métal dans OGame.",
+    "chk_lithium_maybe": "Peut-être du métal converti en lithium : ouvrez les Paramètres de ressources d'une planète avec l'Exporter actif pour en être sûr.",
+    "chk_lf_inactive": "Souvent, certaines recherches FDV choisies ne sont pas encore actives, par exemple faute de population."
 }

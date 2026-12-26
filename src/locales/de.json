@@ -820,7 +820,7 @@
     "chk_compare": "{k}: {a} in OValue, {b} in OGame",
     "chk_energy": "Zu wenig Energie: Die Minen laufen mit {p}%. Mehr Energie nötig.",
     "chk_mine": "Metallmine in den Rohstoffeinstellungen auf {p}% gestellt.",
-    "chk_slow": "Die Mine liefert {p}%: meist negative Energie oder ein gesenkter Prozentwert. Öffne die Rohstoffeinstellungen dieses Planeten mit aktivem Exporter, um es sicher zu wissen.",
+    "chk_slow": "Die Mine liefert {p}%: möglich sind negative Energie, ein gesenkter Prozentwert oder die Umwandlung in Lithium. Öffne die Rohstoffeinstellungen dieses Planeten mit aktivem Exporter, um es sicher zu wissen.",
     "chk_other": "Die Mine liefert {p}%, aber die Energie reichte aus: Prüfe den Prozentwert der Mine und aktive Items.",
     "chk_amp_unknown": "Aktiver Ressourcenverstärker, den der Exporter nicht erkennt: rechnerisch {p}%.",
     "chk_crawler_cap": "Crawler über dem Limit: OGame lässt mehr arbeiten, als OValue zählt.",
@@ -841,5 +841,9 @@
     "chk_no_total": "Für einige Planeten liefert OGame keine Produktion: Die Summe ist nicht vergleichbar.",
     "chk_details": "Details",
     "chk_yes": "ja",
-    "chk_no": "nein"
+    "chk_no": "nein",
+    "chk_title_lithium": "Produktion korrekt: Ein Teil des Metalls wird zu Lithium",
+    "chk_lithium": "Umwandlung in Lithium: Der Anomalie-Scanner verbraucht dieses Metall nach der Produktion. Das Metallpaket richtet sich nach der Nettoproduktion: Beende in OGame die Umwandlung von Metall, bevor du Pakete öffnest.",
+    "chk_lithium_maybe": "Vielleicht Umwandlung von Metall in Lithium: Öffne in OGame die Rohstoffeinstellungen eines Planeten mit aktivem Exporter, um es sicher zu wissen.",
+    "chk_lf_inactive": "Meist sind einige gewählte LF-Forschungen noch nicht aktiv, z. B. wegen geringer Bevölkerung."
 }

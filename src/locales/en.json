@@ -820,7 +820,7 @@
     "chk_compare": "{k}: {a} in OValue, {b} in OGame",
     "chk_energy": "Not enough energy: mines run at {p}%. More energy is needed.",
     "chk_mine": "Metal mine set to {p}% in the Resource Settings.",
-    "chk_slow": "The mine yields {p}%: usually negative energy or a lowered percentage. Open this planet's Resource Settings with the Exporter active to know for sure.",
+    "chk_slow": "The mine yields {p}%: it may be negative energy, a lowered percentage or lithium conversion. Open this planet's Resource Settings with the Exporter active to know for sure.",
     "chk_other": "The mine yields {p}%, but energy was sufficient: check the mine percentage and active items.",
     "chk_amp_unknown": "Active resource amplifier the Exporter does not recognise: the numbers say {p}%.",
     "chk_crawler_cap": "Crawlers over the limit: OGame lets more of them work than OValue counts.",
@@ -841,5 +841,9 @@
     "chk_no_total": "OGame gave no production for some planets: totals cannot be compared.",
     "chk_details": "Details",
     "chk_yes": "yes",
-    "chk_no": "no"
+    "chk_no": "no",
+    "chk_title_lithium": "Production is correct: part of the metal becomes lithium",
+    "chk_lithium": "Lithium conversion: the Anomaly Scanner uses this metal after production. The Metal Package follows net production: before opening packages, stop converting metal in OGame.",
+    "chk_lithium_maybe": "Maybe metal being converted into lithium: open one planet's Resource Settings in OGame with the Exporter active to know for sure.",
+    "chk_lf_inactive": "Usually some selected LF research is not active yet, for example because of low population."
 }

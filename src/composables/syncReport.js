@@ -139,6 +139,7 @@ const buildExporterSnapshot = (raw, production) => {
             calcH: pp ? Math.round(calcPlanetMetalProduction(pp, settings, lfPct).total) : null,
             realH: real != null ? Math.round(Number(real)) : null,
             overloadCheck: raw.overloadCheck?.[p.id] || null,
+            page: raw.pageCheck?.[p.id] || null, scanner: raw.scannerLevels?.[p.id] || null,
             buffs: (raw.buffNames?.[p.id] || []).map(b => ({ name: b.name || '', uuid: b.uuid || null })),
             empireDiff: raw.empireDomCheck?.planets?.[p.id] || null
         };
@@ -212,6 +213,7 @@ const snapshotLines = (snap, idx, total) => {
         if (Object.keys(p.lfActive).length) L.push(`      ricerche LF attive: ${kv(p.lfActive)}`);
         if (p.buffs.length) L.push(`      item: ${p.buffs.map(b => `${b.name}${b.uuid ? ` [${b.uuid}]` : ''}`).join(' ; ')}`);
         if (p.overloadCheck) L.push(`      sovracc. dedotto: reale ${p.overloadCheck.real} | 100% ${p.overloadCheck.calc100} | 150% ${p.overloadCheck.calc150} → ${p.overloadCheck.result}`);
+        if (p.page || p.scanner) L.push(`      scanner ${p.scanner ?? '?'} | pagina risorse: ${kv(p.page)}`);
         if (p.empireDiff) L.push(`      accountInfo≠Impero: ${Object.entries(p.empireDiff).map(([f, v]) => `${f} ${v.accountInfo}→${v.empire}`).join(', ')}`);
     });
     if (snap.empireCheckAt) L.push(`  Confronto con pagina Impero del ${fmtT(snap.empireCheckAt)}${snap.planets.some(p => p.empireDiff) ? '' : ': nessuna differenza'}`);

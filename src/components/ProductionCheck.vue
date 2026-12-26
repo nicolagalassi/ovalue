@@ -43,6 +43,8 @@ const causeText = (o) => {
     let s;
     if (SENTENCE[o.key]) s = fill(SENTENCE[o.key], { p: pct(o.b) });
     else if (o.key === 'ampUnknown') s = fill('chk_amp_unknown', { p: o.b });
+    else if (o.key === 'lithium') s = t('chk_lithium');
+    else if (o.key === 'lithiumMaybe') s = t('chk_lithium_maybe');
     else if (o.key === 'crawlerCap') s = t('chk_crawler_cap');
     else s = fill('chk_compare', { k: label(o.key), a: value(o.key, o.a), b: value(o.key, o.b) });
     return o.everywhere ? `${s} (${t('chk_everywhere')})` : s;
@@ -79,11 +81,23 @@ const causes = computed(() => {
         title: g.species.map(x => x.name).join(', '), daily: g.speciesDaily, level: 'read', intro: '',
         lines: g.species.map(x => `${g.species.length > 1 ? `${x.name} · ` : ''}${fill('chk_compare', { k: label('lifeform'), a: value('lifeform', x.a), b: value('lifeform', x.b) })}`)
     });
+    if (g.lithium) out.push({
+        key: 'lithium', title: g.lithium.all ? t('chk_all_planets') : g.lithium.names.join(', '),
+        daily: g.lithium.daily, level: g.lithium.level, intro: '', lines: [t('chk_lithium')]
+    });
+    if (g.lfRead) out.push({
+        title: t('chk_all_planets'), daily: g.lfRead.daily, level: 'read', intro: '',
+        lines: [fill('chk_compare', { k: label('lfBonus'), a: value('lfBonus', g.lfRead.a), b: value('lfBonus', g.lfRead.b) }),
+            ...(g.lfRead.b < g.lfRead.a ? [t('chk_lf_inactive')] : [])]
+    });
     if (g.account) out.push(group(t('chk_all_planets'), g.account.options, g.account.daily));
     g.stopped.forEach(x => out.push({ title: x.name, daily: x.daily, level: 'num', intro: '', lines: [t('chk_stopped')] }));
     g.planets.forEach(x => out.push(group(x.name, x.options, x.daily, x.together)));
     return out.sort((a, b) => Math.abs(b.daily) - Math.abs(a.daily));
 });
+
+// Solo conversione in litio: OValue è giusto, il metallo viene speso dopo
+const onlyLithium = computed(() => causes.value.length > 0 && causes.value.every(c => c.key === 'lithium'));
 
 const when = computed(() => {
     if (!props.check?.at) return '';
@@ -117,8 +131,8 @@ const restore = () => {
 
     <div v-else class="ov-panel p-4 md:p-5" role="status">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 class="text-[15px] font-semibold" :class="causes.length ? 'text-amber-300' : 'text-slate-100'">
-          {{ causes.length ? t('chk_title') : t('chk_title_edited') }}
+        <h2 class="text-[15px] font-semibold" :class="causes.length && !onlyLithium ? 'text-amber-300' : 'text-slate-100'">
+          {{ onlyLithium ? t('chk_title_lithium') : causes.length ? t('chk_title') : t('chk_title_edited') }}
         </h2>
         <span class="text-xs text-slate-400">{{ when }}</span>
         <button type="button" class="ov-btn ov-btn-ghost ov-btn-sm ml-auto" :aria-expanded="open" aria-controls="pc-check" @click="open = !open">

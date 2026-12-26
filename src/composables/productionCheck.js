@@ -21,7 +21,14 @@ const FIT_TOL = 0.0002;      // scarto massimo per dire "con questa causa i cont
 const PAGE_TOL = 0.011;      // il fattore letto dalla pagina è arrotondato all'1%
 const HOUR = 3600000;
 
-const near = (calc, real, tol) => Math.abs(calc - real) <= Math.max(real * tol, 2);
+// Scanner di anomalie: litio/h = ⌊15,36 × livello × 1,1^livello × velocità⌋, 3 metallo per
+// litio meno il Catalizzatore di conversione. Verificato al decimale su una pagina
+// Impostazioni risorse reale (livello 40, ×10, catalizzatore 11,25% → 740.366,7 metallo/h).
+const lithiumMetal = (level, speed, catalyst) =>
+    level > 0 ? Math.floor(15.36 * level * Math.pow(1.1, level) * (speed || 1)) * 3 * (1 - catalyst) : 0;
+const MAX_CATALYST = 0.6;
+
+const near = (calc, real, tol) => Math.abs(calc - real) <= Math.max(Math.abs(real) * tol, 2);
 
 // Produzione oraria di un pianeta con un'ipotesi applicata
 const predict = (p, settings, lf, h = {}) => {
@@ -42,7 +49,8 @@ const predict = (p, settings, lf, h = {}) => {
         gross += r.mineBase * (Math.min(act * perCrawler * k, 50) - Math.min(r.actCraw * perCrawler * now, 50)) / 100;
     }
     if (h.bonus) gross += r.mineBase * h.bonus / 100;
-    return r.natProd + gross * (h.factor ?? 1);
+    const spent = h.catalyst != null ? lithiumMetal(p.scanner, s.ecoSpeed, h.catalyst) : 0;
+    return r.natProd + gross * (h.factor ?? 1) - spent;
 };
 
 const opt = (key, level, a, b, h) => ({ key, level, a, b, h });
@@ -66,6 +74,13 @@ const accountHypotheses = (S, lf, rows) => {
         return mineBase > 0 ? (r.real - r.calc) / mineBase * 100 : null;
     }).filter(v => v != null).sort((x, y) => x - y);
     const d = deltas[Math.floor(deltas.length / 2)];
+    // Conversione in litio: con i livelli dello scanner basta trovare il catalizzatore
+    const withScanner = rows.filter(r => r.p.scanner > 0);
+    if (withScanner.length) {
+        const cats = withScanner.map(r => 1 - (r.calc - r.real) / lithiumMetal(r.p.scanner, S.ecoSpeed, 0)).sort((x, y) => x - y);
+        const catalyst = cats[Math.floor(cats.length / 2)];
+        if (catalyst > -0.002 && catalyst < MAX_CATALYST) out.push(opt('lithium', 'num', null, null, { catalyst }));
+    } else if (d < -0.05) out.push(opt('lithiumMaybe', 'unk', null, null, { bonus: d }));
     if (d && Math.abs(d) > 0.05) {
         const now = lf.fromResearch ? lf.metal : (Number(S.lfBonus) || 0);
         if (now + d >= -0.05) out.push(opt('lfBonus', 'unk', now, Math.max(0, now + d), { bonus: d }));
@@ -141,16 +156,16 @@ const publicOption = ({ key, level, a, b }) => ({ key, level, a, b });
 export const explainGame = (check) => {
     if (!check || !Array.isArray(check.planets)) return null;
     const S = check.settings;
-    const result = { at: check.at, comparable: check.comparable !== false, species: [], stopped: [], allStopped: false, account: null, planets: [] };
+    const result = { at: check.at, comparable: check.comparable !== false, species: [], lithium: null, lfRead: null, stopped: [], allStopped: false, account: null, planets: [] };
     if (!result.comparable) return result;
 
-    let planets = check.planets.map(c => c.data);
+    let planets = check.planets.map(c => ({ ...c.data, scanner: c.scanner || 0 }));
     let lf = calcLFResearchBonus(planets, S);
     const build = () => check.planets.map((c, i) => ({
         i, p: planets[i], real: c.real, page: c.page, at: check.at, ampUnknown: c.ampUnknown,
         calc: calcPlanetMetalProduction(planets[i], S, lf).total,
         nat: calcPlanetMetalProduction(planets[i], S, lf).natProd
-    })).filter(r => r.real != null && (parseInt(r.p.metal) || 0) > 0);
+    })).filter(r => r.real != null && ((parseInt(r.p.metal) || 0) > 0 || r.p.scanner > 0 || r.page?.lithiumMetal > 0));
     const fits = (rows, h) => rows.filter(r => near(predict(r.p, S, lf, h), r.real, FIT_TOL)).length;
     let rows = build();
     if (!rows.length) return result;
@@ -171,15 +186,57 @@ export const explainGame = (check) => {
         } else { planets = oldPlanets; lf = oldLf; rows = before; }
     }
 
-    // 2. Produzione ferma
-    const isStopped = (r) => r.real <= r.nat * 1.001 + 1;
+    // 2. Conversione in litio e bonus LF davvero attivo, dalla pagina Impostazioni risorse.
+    // Valgono solo se fanno tornare i conti su più pianeti di prima.
+    const pages = rows.filter(r => r.page?.lithiumMetal != null).sort((x, y) => (y.page.pageAt || 0) - (x.page.pageAt || 0));
+    if (pages.length) {
+        const lfNow = lf.fromResearch ? lf.metal : (Number(S.lfBonus) || 0);
+        const lfPct = pages.find(r => r.page.lfPct != null)?.page.lfPct;
+        const known = pages.find(r => r.page.lithiumMetal > 0 && r.p.scanner > 0);
+        const catalyst = known ? 1 - known.page.lithiumMetal / lithiumMetal(known.p.scanner, S.ecoSpeed, 0) : null;
+        // Metallo convertito: letto, oppure calcolato dallo scanner, oppure uguale a un pianeta letto
+        const amounts = (r) => r.page?.lithiumMetal != null ? [r.page.lithiumMetal]
+            : catalyst != null && r.p.scanner > 0 ? [0, lithiumMetal(r.p.scanner, S.ecoSpeed, catalyst)]
+            : [0, ...new Set(pages.map(q => q.page.lithiumMetal).filter(v => v > 0))];
+        const attempt = (bonus) => {
+            const lf2 = bonus == null ? lf : { ...lf, metal: bonus, fromResearch: true };
+            const list = rows.map(r => {
+                const calc = calcPlanetMetalProduction(r.p, S, lf2).total;
+                const all = amounts(r), hit = all.find(v => near(calc - v, r.real, FIT_TOL));
+                return { ...r, calc, spent: hit ?? (all.length === 1 ? all[0] : 0), hit: hit != null };
+            });
+            return { lf2, bonus, list, n: list.filter(x => x.hit).length };
+        };
+        const tries = [attempt(null)];
+        if (lfPct != null && Math.abs(lfPct - lfNow) > 0.05) tries.push(attempt(lfPct));
+        const win = tries.reduce((x, y) => (y.n > x.n ? y : x));
+        if (win.n > rows.filter(r => near(r.calc, r.real, FIT_TOL)).length) {
+            if (win.bonus != null) result.lfRead = {
+                a: lfNow, b: win.bonus, daily: rows.reduce((s, r, k) => s + (r.calc - win.list[k].calc) * 24, 0)
+            };
+            const spending = win.list.filter(x => x.spent > 0);
+            if (spending.length) result.lithium = {
+                names: spending.map(x => x.p.name), all: spending.length === rows.length,
+                level: spending.every(x => x.page?.lithiumMetal != null) ? 'read' : 'num',
+                daily: spending.reduce((s, x) => s + x.spent * 24, 0)
+            };
+            // Da qui si ragiona sulla produzione prima della conversione
+            lf = win.lf2;
+            rows = win.list.map(({ spent, hit, ...r }) => ({ ...r, real: r.real + spent }));
+        }
+    }
+
+    // 3. Produzione ferma
+    // Senza miniera di metallo resta solo la produzione naturale: non è ferma
+    rows = rows.filter(r => (parseInt(r.p.metal) || 0) > 0 || !near(r.calc, r.real, ALERT_TOL));
+    const isStopped = (r) => (parseInt(r.p.metal) || 0) > 0 && r.real <= r.nat * 1.001 + 1;
     const stopped = rows.filter(isStopped);
     result.stopped = stopped.map(r => ({ i: r.i, name: r.p.name, daily: (r.calc - r.real) * 24 }));
     result.allStopped = stopped.length === rows.length;
     rows = rows.filter(r => !isStopped(r));
     if (!rows.length || rows.every(r => near(r.calc, r.real, ALERT_TOL))) return result;
 
-    // 3. Account o pianeti? Vince l'ipotesi che fa tornare più pianeti; a parità, nessuna
+    // 4. Account o pianeti? Vince l'ipotesi che fa tornare più pianeti; a parità, nessuna
     const accounts = accountHypotheses(S, lf, rows).map(o => ({ o, n: fits(rows, o.h) }));
     const best = Math.max(0, ...accounts.map(x => x.n));
     const healthy = rows.filter(r => near(r.calc, r.real, ALERT_TOL)).length;
@@ -201,7 +258,7 @@ export const explainGame = (check) => {
         rows = shifted.map(x => ({ ...x.r, calc: x.c }));
     }
 
-    // 4. Quello che resta, pianeta per pianeta
+    // 5. Quello che resta, pianeta per pianeta
     result.planets = rows.filter(r => !near(r.calc, r.real, ALERT_TOL)).map(r => {
         const { all, together } = planetOptions(r, S, lf, base);
         return { i: r.i, name: r.p.name, real: r.real, calc: r.calc, daily: (r.calc - r.real) * 24, options: all.map(publicOption), together };

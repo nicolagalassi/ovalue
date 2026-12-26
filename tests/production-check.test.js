@@ -93,7 +93,7 @@ const listed = (res, f) => {
     const p = res.planets.find(x => x.i === f.i);
     return p ? p.options.map(o => o.key) : [];
 };
-const anyAlert = (res) => !!(res.account || res.planets.length || res.stopped.length || res.species.length);
+const anyAlert = (res) => !!(res.lithium || res.lfRead || res.account || res.planets.length || res.stopped.length || res.species.length);
 const report = (title, rows) => { if (process.env.CHECK_REPORT) { console.log(title); console.table(rows); } };
 
 const accountsForFaults = () => [
@@ -215,6 +215,73 @@ describe('dati letti dal gioco', () => {
     });
 });
 
+describe('conversione in litio', () => {
+    // Pagina Impostazioni risorse reale (26/12/2026): miniera 46, pos. 8, ×10, scanner 40
+    const planet = (gid, over = {}) => ({ gid, name: `P${gid}`, pos: 8, metal: 46, crystal: 34, deuterium: 37, magma: 20, human: 0, crawlers: 936,
+        item: 0, itemCustom: 0, lifeform: 'rocktal', overload: false, lifeformLevel: 0, lfResearch: {}, lfActive: {}, lfBuildings: {}, ...over });
+    const settings = { ecoSpeed: 10, playerClass: 'other', rocktalEnhancement: 0, allyClass: 'none', plasma: 20, geologist: true, staff: true, lfBonus: 84.11 };
+    const PAGE = { minePct: 100, energyPct: 100, lithiumMetal: 740366.7, lfPct: 1175486.903 / 1493744 * 100, pageAt: 1e12 };
+
+    it('pagina reale: litio e bonus LF letti, nessun resto', () => {
+        const res = explainGame(makeCheck({ settings, planets: [planet(1)] }, [3284393.76], { 0: { page: PAGE, scanner: 40 } }));
+        expect(res.lithium).toMatchObject({ level: 'read', all: true });
+        expect(res.lithium.daily).toBeCloseTo(740366.7 * 24, 0);
+        expect(res.lfRead.b).toBeCloseTo(78.694, 2);
+        expect([res.account, res.planets, res.stopped]).toEqual([null, [], []]);
+    });
+    it('una sola pagina aperta spiega anche gli altri pianeti, con o senza livelli dello scanner', () => {
+        const planets = [planet(1), planet(2), planet(3, { pos: 7, metal: 44 })];
+        const lf = { metal: PAGE.lfPct, collectorBonus: 0, fromResearch: true };
+        const real = planets.map(p => Math.round(calcPlanetMetalProduction(p, settings, lf).total - 740366.7));
+        for (const scanner of [40, 0]) {
+            const extra = { 0: { page: PAGE, scanner }, 1: { scanner }, 2: { scanner } };
+            const res = explainGame(makeCheck({ settings, planets }, real, extra));
+            expect(res.lithium).toMatchObject({ level: 'num', all: true });
+            expect(res.lfRead.b).toBeCloseTo(78.694, 2);
+            expect(anyAlert({ ...res, lithium: null, lfRead: null })).toBe(false);
+        }
+    });
+    it('senza pagina: mai dato per certo il bonus LF, la conversione è fra le possibilità', () => {
+        const planets = [planet(1), planet(2), planet(3)];
+        const lf = calcLFResearchBonus(planets, settings);
+        const real = planets.map(p => Math.round(calcPlanetMetalProduction(p, settings, lf).total - 740366.7));
+        const none = explainGame(makeCheck({ settings, planets }, real)).account.options;
+        expect(none.map(o => o.key)).toContain('lithiumMaybe');
+        expect(none.every(o => o.level === 'unk')).toBe(true);
+        const withScanner = explainGame(makeCheck({ settings, planets }, real, { 0: { scanner: 40 }, 1: { scanner: 40 }, 2: { scanner: 40 } }));
+        expect(withScanner.account.options.map(o => o.key)).toContain('lithium');
+    });
+    it('1.000 account: scanner diversi, catalizzatore, ricerche LF non attive e un pianeta con poca energia', () => {
+        let ok = 0, n = 0;
+        for (let k = 0; k < 1000; k++) {
+            const r = rng(k + 700000), a = makeAccount(r);
+            const lf = calcLFResearchBonus(a.planets, a.settings);
+            const catalyst = int(r, 0, 400) * 0.0005, active = lf.metal * (0.7 + r() * 0.25);
+            const lf2 = { ...lf, metal: active, fromResearch: true };
+            const slow = int(r, 1, a.planets.length - 2);
+            a.planets.at(-1).metal = k % 2 ? 0 : a.planets.at(-1).metal;   // colonia senza miniera di metallo
+            const f = 0.3 + r() * 0.6;
+            const extra = {};
+            const real = a.planets.map((p, i) => {
+                const level = int(r, 5, 48), spent = Math.floor(15.36 * level * Math.pow(1.1, level) * a.settings.ecoSpeed) * 3 * (1 - catalyst);
+                const c = calcPlanetMetalProduction(p, a.settings, lf2);
+                extra[i] = { scanner: level, ...(i === 0 ? { page: { minePct: 100, energyPct: 100, lithiumMetal: spent, lfPct: active, pageAt: 1e12 } } : {}) };
+                return c.natProd + (c.total - c.natProd) * (i === slow ? f : 1) - spent;
+            });
+            // OGame può scendere sotto zero: resta un dato valido
+            const res = explainGame(makeCheck(a, real, extra)); n++;
+            const others = [...res.planets.map(p => p.i), ...res.stopped.map(s => s.i)].filter(i => i !== slow);
+            // Le cause elencate devono fare l'intera differenza, niente resti taciuti
+            const total = res.lithium.daily + (res.lfRead?.daily || 0) + [...res.planets, ...res.stopped].reduce((s, x) => s + x.daily, 0);
+            const gap = a.planets.reduce((s, p, i) => s + (calcPlanetMetalProduction(p, a.settings, lf).total - real[i]) * 24, 0);
+            expect(Math.abs(total - gap) / gap).toBeLessThan(0.001);
+            if (res.lithium && !res.account && !others.length) ok++;
+        }
+        report('Litio + LF + energia', [{ n, ok }]);
+        expect(ok).toBe(n);
+    });
+});
+
 describe('modifiche in OValue', () => {
     const { production } = profileFromFixture('nembus');
     const check = makeCheck({ settings: production.settings, planets: production.planets }, realOf(production));
@@ -280,6 +347,18 @@ describe('exporter: energia e percentuale miniera dal DOM', () => {
     it('pagina senza barra risorse: non scrive nulla', () => {
         const x = load({}); x.api.collectEnergy(); x.api.collectMineFactor(7);
         expect(x.d.pageCheck).toBeUndefined();
+    });
+    it('riga Conversione e bonus LF: numeri italiani e inglesi', () => {
+        const row = (text, cls) => ({ classList: { contains: (c) => c === cls }, querySelector: () => attr({ 'data-tooltip-title': text }) });
+        for (const [mine, conv, lf] of [['1.493.744', '740.366,7', '1.175.486,903'], ['1,493,744', '740,366.7', '1,175,486.903']]) {
+            const x = load({ 'techid="1"': row(mine, 'undermark'), 'techid="45"': row(conv, 'overmark'), 'techid="1006"': row(lf, 'undermark') });
+            x.api.collectMineFactor(7);
+            expect(x.d.pageCheck[7].lithiumMetal).toBe(740366.7);
+            expect(x.d.pageCheck[7].lfPct).toBeCloseTo(78.694, 3);
+        }
+        const off = load({ 'techid="1"': row('36.882', 'undermark'), 'techid="45"': row('0', 'normalmark') });
+        off.api.collectMineFactor(7);
+        expect(off.d.pageCheck[7].lithiumMetal).toBe(0);
     });
     it('fattore di produzione e percentuale della miniera', () => {
         const x = load({ 'productionFactor[1]': { value: '90' }, factorkey: { textContent: 'Production factor: 48%' } });

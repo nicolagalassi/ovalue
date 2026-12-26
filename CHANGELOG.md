@@ -3,6 +3,16 @@
 Tutte le modifiche degne di nota a questo progetto sono documentate qui.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## OValue Exporter — [4.9.1]
+
+### Aggiunto
+- **Conversione del metallo in litio** (Scanner di anomalie): livello dello scanner di ogni
+  pianeta da accountInfo e metallo convertito all'ora dalla pagina Impostazioni risorse.
+- **Bonus LF davvero attivo**, dalla stessa pagina: è più basso di quello calcolato quando
+  alcune ricerche selezionate non sono ancora attive.
+
+Nessuna chiamata in più; i dati della 4.9.0 restano leggibili.
+
 ## OValue Exporter — [4.9.0]
 
 ### Aggiunto
@@ -286,6 +296,9 @@ Formato dei dati invariato: OValue legge anche quelli della 4.8.0.
   classe, ufficiali, Plasma, bonus e specie LF, modifiche fatte in OValue), quanto metallo
   vale al giorno e il grado di certezza. Se più cause danno lo stesso numero, sono elencate
   tutte. L'avviso non modifica i dati.
+- **Conversione in litio riconosciuta**: OGame mostra la produzione al netto del metallo
+  convertito, OValue al lordo. Prima lo scarto veniva attribuito al bonus LF. L'avviso ricorda di
+  togliere la conversione dal metallo prima di aprire i pacchetti, che seguono la netta.
 - **Production Core aperto durante una sincronizzazione**: la pagina mostra subito i dati
   nuovi. Prima teneva i vecchi e poteva risalvarli sopra a quelli appena arrivati.
 

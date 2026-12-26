@@ -94,6 +94,7 @@ const gameCheckFromExport = (raw, production) => {
                 lifeform,
                 lifeformLevel: lifeform ? (raw.lfLevels?.[String(LF_NUMBER[lifeform])] || 0) : 0,
                 ampUnknown: !!raw.planets[i].ampUnknown,
+                scanner: Number(raw.scannerLevels?.[id]) || 0,
                 page: raw.pageCheck?.[id] || null
             };
         })

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OValue Exporter
 // @namespace    https://greasyfork.org/it/users/1546037-nicolagalassi
-// @version      4.9.0
+// @version      4.9.1
 // @description  Raccoglie i dati dell'impero, li sincronizza con OValue e mostra la produzione di metallo 24h con simulatore di classe (Production Core)
 // @author       OValue
 // @license      MIT
@@ -742,16 +742,38 @@
         save();
     }
 
+    // "740.366,7" · "1,175,486.903" · "36.882": con due separatori diversi l'ultimo è il
+    // decimale; uno solo, ripetuto o seguito da tre cifre, separa le migliaia.
+    const decimalIn = (text) => {
+        const s = String(text || '').replace(/[^\d.,]/g, '');
+        if (!/\d/.test(s)) return NaN;
+        const i = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+        const sep = s[i], other = sep === '.' ? ',' : '.';
+        const isDecimal = i >= 0 && s.indexOf(sep) === i && (s.includes(other) || s.length - i - 1 !== 3);
+        return isDecimal ? Number(`${s.slice(0, i).replace(/\D/g, '')}.${s.slice(i + 1)}`) : Number(s.replace(/\D/g, ''));
+    };
+    // Metallo di una riga della tabella: 1 miniera, 45 conversione in litio, 1006 bonus LF
+    const settingsRow = (techId) => {
+        const cell = document.querySelector(`tr[data-techid="${techId}"] td[data-resourceidx="metal"]`);
+        const span = cell && cell.querySelector('[data-tooltip-title]');
+        const value = span ? decimalIn(span.getAttribute('data-tooltip-title')) : NaN;
+        return Number.isFinite(value) ? { value, spent: cell.classList.contains('overmark') } : null;
+    };
+
     function collectMineFactor(planetId) {
         const sel = document.querySelector('select[name="productionFactor[1]"], select[name="last1"], [data-ipi-hint="ipiResourcesetting1"] select');
         const minePct = sel ? parseInt(sel.value || (sel.querySelector('option[selected]') || {}).value) : NaN;
         const m = (document.querySelector('.factorkey')?.textContent || '').match(/(\d+)\s*%/);
-        if (!Number.isFinite(minePct) && !m) return;
+        const mine = settingsRow(1), conversion = settingsRow(45), lfRow = settingsRow(1006);
+        if (!Number.isFinite(minePct) && !m && !mine) return;
         d.pageCheck = d.pageCheck || {};
         d.pageCheck[planetId] = {
             ...d.pageCheck[planetId],
             ...(Number.isFinite(minePct) ? { minePct } : {}),
             ...(m ? { energyPct: parseInt(m[1]) } : {}),
+            // Metallo/h convertito in litio e bonus LF davvero attivo (% della miniera)
+            ...(mine ? { lithiumMetal: conversion && conversion.spent ? conversion.value : 0 } : {}),
+            ...(mine && mine.value > 0 && lfRow ? { lfPct: lfRow.value / mine.value * 100 } : {}),
             pageAt: Date.now()
         };
         save();
@@ -1211,11 +1233,16 @@
         if (acc.planets) {
             d.realMetal = {};
             d.realLifeforms = {};
+            d.scannerLevels = {};
             d.realAt = Date.now();
             for (const [pid, p] of Object.entries(acc.planets)) {
                 // Lo zero è un dato (produzione ferma), il campo assente no
                 const m = p && p.production && p.production.metal;
-                if (m != null && Number(m) >= 0) d.realMetal[pid] = Number(m);
+                // (con la conversione in litio può anche essere negativo)
+                if (m != null && Number.isFinite(Number(m))) d.realMetal[pid] = Number(m);
+                // Scanner di anomalie (struttura 45): converte metallo in litio
+                const scanner = Number(p && p.buildings && p.buildings['45']);
+                if (scanner > 0) d.scannerLevels[pid] = scanner;
                 // Specie secondo accountInfo: solo confronto, non sostituisce quella letta dal DOM
                 const lf = p && LF_NUM_MAP[String((p.selectedSpeciesId || 0) - 700)];
                 if (lf) d.realLifeforms[pid] = lf;
